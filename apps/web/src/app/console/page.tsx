@@ -1,4 +1,5 @@
 "use client";
+import { NotificationHistory } from "../../lib/notification-history";
 
 import { okJson, sessionRejected } from "../../lib/api-response";
 import {
@@ -92,15 +93,12 @@ import { WaitlistView } from "../../lib/waitlist-view";
 import {
   EMPTY_FEED,
   approvalToastFrom,
-  collapseApprovals,
   freshSince,
-  linkView,
   maxId,
   parseFeed,
   resolvedApprovalAlerts,
   toastFor,
   type NotificationFeed,
-  type NotificationItem,
 } from "../../lib/notifications-feed";
 import { browserApiBase, sellerUrl } from "../../lib/browser-api";
 import { Button } from "@/components/ui/button";
@@ -978,27 +976,6 @@ export default function Console() {
     return out;
   }, [pending, approvals, escrows, deliveries, recon, org, agentName]);
 
-  const history = useMemo(() => collapseApprovals(feed.notifications), [feed]);
-  const markRead = useCallback(
-    async (n?: NotificationItem) => {
-      const path = n
-        ? `/v1/guardian/notifications/${n.id}/read`
-        : "/v1/guardian/notifications/read-all";
-      setFeed((f) => ({
-        notifications: f.notifications.map((x) =>
-          !n || x.id === n.id ? { ...x, readAt: x.readAt ?? new Date().toISOString() } : x,
-        ),
-        unreadCount: n ? Math.max(0, f.unreadCount - (n.readAt ? 0 : 1)) : 0,
-      }));
-      try {
-        await gFetch(path, { method: "POST", body: "{}" });
-      } catch {
-        /* next fast refresh reconciles */
-      }
-    },
-    [gFetch],
-  );
-
   const visibleAlerts = useMemo(
     () => alerts.filter((a) => !dismissedAlerts.has(a.id)),
     [alerts, dismissedAlerts],
@@ -1118,7 +1095,7 @@ export default function Console() {
   if (!hydrated) return null;
   if (!session) return <Login onLogin={saveSession} setToast={setToast} />;
 
-  const readOnly = org?.actor?.role === "viewer";
+  const readOnly = ["viewer", "member"].includes(org?.actor?.role ?? "");
   const shared = { busy, act, gFetch, agentName, org, setToast, setView, readOnly };
   const viewLabel = viewLabelOf(view);
   const groupLabel = navGroupOf(view);
@@ -1376,7 +1353,7 @@ export default function Console() {
                       </Button>
                     )}
                   </div>
-                  <ScrollArea className="max-h-[70vh]">
+                  <div className="notif-scroll" tabIndex={0} aria-label="Account notifications">
                     {visibleAlerts.length === 0 ? (
                       <div
                         style={{ padding: 26, textAlign: "center", fontSize: 12.5 }}
@@ -1385,7 +1362,7 @@ export default function Console() {
                         All clear. Nothing is waiting on you.
                       </div>
                     ) : (
-                      visibleAlerts.slice(0, 8).map((al) => (
+                      visibleAlerts.map((al) => (
                         <button
                           key={al.id}
                           className="notif-item"
@@ -1430,85 +1407,17 @@ export default function Console() {
                         </button>
                       ))
                     )}
-                    <div
-                      className="notif-head notif-history-head"
-                      data-testid="notifications-history"
-                    >
-                      <span>
-                        Recent{feed.unreadCount > 0 ? ` · ${feed.unreadCount} unread` : ""}
-                      </span>
-                      {feed.unreadCount > 0 && (
-                        <Button
-                          type="button"
-                          variant="bare"
-                          size="sm"
-                          onClick={() => void markRead()}
-                        >
-                          Mark all read
-                        </Button>
-                      )}
-                    </div>
-                    {history.length === 0 ? (
-                      <div
-                        style={{ padding: 18, textAlign: "center", fontSize: 12.5 }}
-                        className="muted"
-                      >
-                        No notifications yet. Payments, refusals, approvals, keys, policy changes
-                        and runs show up here.
-                      </div>
-                    ) : (
-                      history.slice(0, 15).map((n) => {
-                        const target = linkView(n.link);
-                        return (
-                          <button
-                            key={`n_${n.id}`}
-                            className={`notif-item${n.readAt ? " is-read" : " is-unread"}`}
-                            onClick={() => {
-                              void markRead(n);
-                              if (target) setView(target as View);
-                              setNotifOpen(false);
-                            }}
-                          >
-                            <span
-                              className="ico"
-                              style={{
-                                background:
-                                  n.severity === "bad"
-                                    ? "var(--red-soft)"
-                                    : n.severity === "warn"
-                                      ? "var(--orange-soft)"
-                                      : "var(--accent-soft)",
-                                color:
-                                  n.severity === "bad"
-                                    ? "var(--red)"
-                                    : n.severity === "warn"
-                                      ? "var(--orange)"
-                                      : "var(--accent)",
-                              }}
-                            >
-                              <Icon
-                                name={
-                                  n.kind.startsWith("approval")
-                                    ? "check"
-                                    : n.severity === "bad"
-                                      ? "alert"
-                                      : "bell"
-                                }
-                                size={15}
-                              />
-                            </span>
-                            <span className="body">
-                              <b>{n.title}</b>
-                              <span>
-                                {n.body ? `${n.body} · ` : ""}
-                                {relTime(n.createdAt)}
-                              </span>
-                            </span>
-                          </button>
-                        );
-                      })
-                    )}
-                  </ScrollArea>
+                    <NotificationHistory
+                      key={org?.org.id}
+                      gFetch={gFetch}
+                      seed={feed}
+                      onChanged={() => void refreshFast()}
+                      onNavigate={(view) => {
+                        setView(view as View);
+                        setNotifOpen(false);
+                      }}
+                    />
+                  </div>
                 </PopoverContent>
               </Popover>
               <button

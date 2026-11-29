@@ -1,3 +1,4 @@
+import { readNotificationPreferences } from "./notification-preferences.js";
 /**
  * In-app notification history (the console bell) + notification email.
  *
@@ -27,6 +28,14 @@ export type NotificationView = {
 
 /** Kinds that also send a notification email. */
 export const IMPORTANT_KINDS = new Set<string>([
+  "auth.signin",
+  "api_key.created",
+  "agent.created",
+  "card.created",
+  "billing.payment_succeeded",
+  "billing.payment_failed",
+  "balance.low",
+  "product.updated",
   "payment.failed",
   "policy.denied",
   "approval.pending",
@@ -82,6 +91,41 @@ export function describeEvent(kind: string, raw: unknown): Described {
   const reason = str(d.reason);
   const given = { title: str(d.title), body: str(d.body) };
   switch (kind) {
+    case "card.created":
+      return {
+        title: "Workspace card created",
+        body: `A card was created for ${str(d.workspaceName) ?? "your workspace"}.`,
+        link: "overview",
+        severity: "info",
+      };
+    case "balance.low":
+      return {
+        title: given.title ?? "Low workspace balance",
+        body: given.body ?? "Your workspace has reached its balance alert threshold.",
+        link: "billing",
+        severity: "warn",
+      };
+    case "billing.payment_succeeded":
+      return {
+        title: "Card payment received",
+        body: given.body ?? "Your card-funded USD credits have been updated.",
+        link: "billing",
+        severity: "ok",
+      };
+    case "billing.payment_failed":
+      return {
+        title: "Card payment needs attention",
+        body: given.body ?? "Review your card funding activity before trying again.",
+        link: "billing",
+        severity: "warn",
+      };
+    case "product.updated":
+      return {
+        title: given.title ?? "Product update",
+        body: given.body ?? "A product you use has been updated.",
+        link: "marketplace",
+        severity: "info",
+      };
     case "payment.succeeded":
       return {
         title: `Payment sent${amount ? ` · ${amount}` : ""}`,
@@ -322,6 +366,9 @@ export function notificationRecipient(orgId: string): string | null {
 
 export async function sendNotificationEmail(row: NotificationRow): Promise<boolean> {
   if (!IMPORTANT_KINDS.has(row.kind)) return false;
+  const preferences = readNotificationPreferences(store.getNotificationPreferences(row.orgId));
+  if (row.kind === "balance.low" && !preferences.balanceAlerts) return false;
+  if (row.kind === "product.updated" && !preferences.productUpdates) return false;
   const to = notificationRecipient(row.orgId);
   if (!to) return false;
   if (!underEmailLimit(row.orgId)) return false;
@@ -338,7 +385,7 @@ export async function sendNotificationEmail(row: NotificationRow): Promise<boole
       row.body,
       link && `Open: ${link}`,
       "",
-      "You get this because notification email is on for this organization. Change the recipient or turn it off in Settings → Notifications.",
+      "You get this because notification email is on for this organization. Change the recipient or turn it off in Settings → Account.",
     ]
       .filter((l) => l !== undefined && l !== null)
       .join("\n"),

@@ -40,7 +40,7 @@ const FINISHED = new Set(["complete", "failed", "cancelled"]);
 export const ACTION_RULES: Rule[] = [
   {
     method: "POST",
-    path: /^\/v1\/auth\/login$/,
+    path: /^\/v1\/auth\/(?:login|supabase\/exchange|mfa\/verify)$/,
     emit: ({ req, body }) => {
       const orgIds: string[] = Array.isArray(body?.orgs)
         ? body!.orgs

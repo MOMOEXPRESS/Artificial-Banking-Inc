@@ -28,6 +28,8 @@ import "./workspace-governance.css";
 import "./card-experience.css";
 import "./console-material.css";
 import "./deposit-settings.css";
+import "../lib/account-settings.css";
+import "./login-console-theme.css";
 
 // Self-hosted Inter (SIL OFL; fonts/OFL-Inter.txt) matches the supplied reference.
 const interSans = localFont({

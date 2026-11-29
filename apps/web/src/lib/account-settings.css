@@ -1,0 +1,481 @@
+/* Account settings follow the supplied quiet Account / Team reference within ABI's Inter and silver surfaces. */
+.studio-console .abi-settings-new {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 12px 0 60px;
+  color: #292b2d;
+}
+.abi-settings-new > header h1 {
+  font-size: 26px;
+  font-weight: 500;
+  margin: 0 0 26px;
+}
+.account-primary-tabs {
+  display: inline-flex;
+  gap: 3px;
+  background: #ececea;
+  padding: 4px;
+  border-radius: 8px;
+  margin-bottom: 34px;
+  max-width: 100%;
+}
+.studio-console .account-primary-tabs button {
+  padding: 7px 15px;
+  border-radius: 5px;
+  background: none;
+  border: 0;
+  color: #424641;
+  font-size: 14px;
+  font-weight: 400;
+  box-shadow: none;
+}
+.studio-console .account-primary-tabs button[aria-selected="true"] {
+  background: #fafafa;
+  color: #242827;
+  box-shadow: 0 2px 5px #262b251c;
+}
+.abi-settings-new :is(h2, h3) {
+  font-weight: 500;
+  margin: 0;
+}
+.abi-settings-new h2 {
+  font-size: 19px;
+}
+.abi-settings-new h3 {
+  font-size: 16px;
+  margin-top: 30px;
+  margin-bottom: 12px;
+}
+.abi-settings-new :is(input:not([type="checkbox"]), select) {
+  min-height: 44px;
+  padding: 10px 13px;
+  width: 100%;
+  background: #e5e7e3;
+  color: #292b2d;
+  border: 0;
+  border-radius: 7px;
+  font: inherit;
+  box-shadow: inset 0 1px 2px #262b2508;
+}
+.abi-settings-new :is(input, select):focus-visible {
+  outline: 2px solid #2878c9;
+  outline-offset: 3px;
+}
+.abi-settings-new label {
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+}
+.account-personal {
+  padding-bottom: 28px;
+  border-bottom: 1px solid #dcded8;
+}
+.account-profile-row {
+  display: flex;
+  align-items: start;
+  gap: 26px;
+}
+.abi-settings-new .account-avatar {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  background: #e2e5df;
+  border: 0;
+  border-radius: 50%;
+  color: #485447;
+  font-size: 26px;
+}
+.account-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.account-avatar > svg {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  background: #fafafa;
+  box-sizing: content-box;
+  border-radius: 50%;
+  padding: 5px;
+  color: #495548;
+}
+.account-profile-fields {
+  display: grid;
+  gap: 18px;
+  flex: 1;
+  min-width: 0;
+}
+.account-profile-fields > div > span {
+  font-size: 14px;
+}
+.account-profile-fields p {
+  color: #555854;
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+.account-save-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 22px;
+}
+.account-save-row > span {
+  font-size: 13px;
+  color: #52634e;
+}
+.studio-console .abi-settings-new .settings-text-button {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 4px 0;
+  color: #2878c9;
+  font: inherit;
+  font-size: 12px;
+  margin: 10px 0;
+}
+.abi-settings-new > [role="tabpanel"] > [data-testid="account-access"] {
+  border: 0;
+  border-radius: 0;
+  padding: 27px 0;
+  margin: 0;
+  background: none;
+  box-shadow: none;
+  border-bottom: 1px solid #dcded8;
+}
+.abi-settings-new [data-testid="account-access"] > :is(.card-head, .abi-account-email) {
+  display: none;
+}
+.account-password-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.account-signout-options {
+  margin-top: 16px;
+  font-size: 13px;
+  color: #555854;
+}
+.account-signout-options > div {
+  margin-top: 12px;
+}
+.account-notifications {
+  padding: 30px 0;
+}
+.account-notifications > h2 {
+  margin-bottom: 18px;
+}
+.settings-preference-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+}
+.settings-preference-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.settings-preference-row strong {
+  font-size: 15px;
+  font-weight: 400;
+}
+.settings-preference-row p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #62665e;
+}
+.settings-required {
+  font-size: 12px;
+  color: #62665e;
+}
+.abi-settings-new button[role="switch"] {
+  flex: none;
+  width: 38px;
+  height: 22px;
+  min-height: 22px;
+  padding: 2px;
+  border: 0;
+  background: #c6cbc3;
+  box-shadow: none;
+}
+.abi-settings-new button[role="switch"][data-state="checked"] {
+  background: #4c91da;
+}
+.abi-settings-new button[role="switch"]:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.abi-settings-new .settings-note {
+  font-size: 12.5px;
+  color: #62665e;
+  line-height: 1.65;
+  margin: 12px 0 20px;
+  max-width: 72ch;
+}
+.account-wallet-alert {
+  margin-bottom: 20px;
+}
+.account-wallet-alert label {
+  color: #62665e;
+  font-size: 13px;
+}
+.settings-money-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #e5e7e3;
+  padding-right: 14px;
+  border-radius: 7px;
+}
+.settings-money-input input {
+  flex: 1;
+  min-width: 0;
+}
+.settings-money-input > span {
+  font-size: 12px;
+  color: #62665e;
+}
+.account-advanced {
+  border-top: 1px solid #dcded8;
+  padding: 20px 0;
+}
+.account-advanced > summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+.abi-settings-new .abi-settings-legacy .abi-settings-reference {
+  padding: 20px 0 0;
+  margin: 0;
+  max-width: none;
+  display: block;
+}
+.abi-settings-legacy
+  :is(
+    .abi-settings-heading,
+    .abi-settings-primary,
+    .abi-settings-account-nav,
+    .settings-section-summary
+  ) {
+  display: none !important;
+}
+.abi-org-details [data-testid="account-access"] {
+  display: none;
+}
+.abi-settings-new .abi-settings-legacy .abi-settings-panel {
+  margin: 0;
+  padding: 0;
+}
+.abi-settings-new .abi-settings-legacy .card {
+  box-shadow: none;
+  background: transparent;
+}
+.team-name-form {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 30px;
+  border-bottom: 1px solid #dcded8;
+}
+.team-name-form > button {
+  justify-self: start;
+}
+.team-people {
+  padding: 30px 0;
+}
+.team-people > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+.team-people > header > div {
+  display: flex;
+  gap: 10px;
+}
+.team-member-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 140px auto;
+  align-items: center;
+  gap: 15px;
+  padding: 17px 0;
+}
+.team-member-row > div > strong {
+  font-size: 15px;
+  font-weight: 400;
+}
+.team-member-row p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  color: #62665e;
+  overflow-wrap: anywhere;
+}
+.team-member-avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: #e2e5df;
+  color: #4b5848;
+  border-radius: 50%;
+  font-size: 17px;
+}
+.team-member-row .abi-allocation-field > span {
+  display: none;
+}
+.team-role-label {
+  text-transform: capitalize;
+  font-size: 13px;
+  justify-self: end;
+}
+.team-invitations > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 14px 0;
+}
+.team-invitations small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #62665e;
+}
+.team-invite-form {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+.team-invite-form label,
+.team-invite-link label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.team-invite-form input,
+.team-invite-link input {
+  min-height: 42px;
+  background: #e5e7e3;
+  padding: 10px;
+  width: 100%;
+  border-radius: 7px;
+}
+.team-invite-link {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+}
+.notif-scroll {
+  max-height: min(70dvh, 620px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #aeb6aa transparent;
+  scrollbar-width: thin;
+}
+.notif-history-filters {
+  display: flex;
+  gap: 5px;
+  padding: 10px 14px;
+}
+.notif-history-filters button {
+  font-size: 12px;
+  padding: 6px 10px;
+  background: #eceee8;
+  color: #414a3b;
+  border: 0;
+  border-radius: 5px;
+}
+.notif-history-filters button[aria-pressed="true"] {
+  background: #dce5d6;
+}
+.notif-history-status {
+  padding: 14px;
+  font-size: 12px;
+  color: #62665e;
+}
+@media (max-width: 600px) {
+  .studio-console .abi-settings-new {
+    padding-top: 5px;
+  }
+  .account-primary-tabs button {
+    padding-inline: 12px;
+  }
+  .account-profile-row {
+    gap: 16px;
+  }
+  .abi-settings-new .account-avatar {
+    width: 54px;
+    height: 54px;
+    font-size: 21px;
+  }
+  .team-people > header {
+    align-items: start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .team-member-row {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .team-member-row .abi-allocation-field {
+    grid-column: 2;
+    width: min(170px, 100%);
+  }
+  .team-member-row > button {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .team-role-label {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .settings-preference-row {
+    gap: 10px;
+  }
+  .settings-required {
+    font-size: 11px;
+  }
+}
+
+.account-preference-switch {
+  flex-shrink: 0;
+  width: 38px;
+  height: 23px;
+  padding: 3px;
+  border: 0;
+  border-radius: 99px;
+  background: #bfc3c7;
+  transition: background 180ms ease;
+}
+.account-preference-switch[aria-checked="true"] {
+  background: #438fe4;
+}
+.account-preference-switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.account-preference-switch span {
+  display: block;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #0002;
+  transition: transform 180ms ease;
+}
+.account-preference-switch[aria-checked="true"] span {
+  transform: translateX(15px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-preference-switch,
+  .account-preference-switch span {
+    transition: none;
+  }
+}

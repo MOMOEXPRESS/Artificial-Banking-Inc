@@ -41,7 +41,7 @@ import { decryptSecret, encryptSecret, isEncrypted } from "./auth/key-encryption
 import { registerLeaseBackend } from "./chain/vault-queue.js";
 
 /** Role a user holds within one organization. */
-export type GuardianRoleName = "owner" | "approver" | "viewer";
+export type GuardianRoleName = "owner" | "admin" | "member" | "approver" | "viewer";
 
 export interface UserRow {
   id: string;
@@ -395,7 +395,7 @@ export interface WaitlistRow {
   notifiedAt?: string;
 }
 
-export type GuardianRole = "owner" | "approver" | "viewer";
+export type GuardianRole = GuardianRoleName;
 
 export interface GuardianRow {
   id: string;
@@ -1096,6 +1096,14 @@ CREATE TABLE IF NOT EXISTS waitlist (
 CREATE INDEX IF NOT EXISTS idx_waitlist_created ON waitlist(created_at);
 CREATE INDEX IF NOT EXISTS idx_waitlist_notified ON waitlist(notified_at);
 -- Per-org notification email recipient. No row = send to the org owner.
+CREATE TABLE IF NOT EXISTS account_profiles (
+  user_id TEXT PRIMARY KEY REFERENCES users(id),
+  avatar_data_url TEXT
+);
+CREATE TABLE IF NOT EXISTS notification_balance_state (
+  org_id TEXT NOT NULL REFERENCES orgs(id), workspace_id TEXT NOT NULL,
+  below INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(org_id, workspace_id)
+);
 CREATE TABLE IF NOT EXISTS notification_settings (
   org_id TEXT PRIMARY KEY,
   email TEXT,
@@ -1156,6 +1164,7 @@ for (const migration of [
   // Phase 6: org-wide daily caps need spend attributable to the organization.
   "ALTER TABLE pay_events ADD COLUMN org_id TEXT",
   "ALTER TABLE orgs ADD COLUMN settings_json TEXT",
+  "ALTER TABLE notification_settings ADD COLUMN preferences_json TEXT",
   "ALTER TABLE guardians ADD COLUMN conditions_json TEXT",
   // Phase 7 added a per-org sandbox/live mode. Sandbox has since been removed:
   // rows that still say 'sandbox' are moved to live at boot, with their
@@ -4508,6 +4517,77 @@ export const store = {
     return row;
   },
 
+  getAccountProfile(
+    userId: string,
+  ): { name: string; email: string; avatarUrl: string | null } | undefined {
+    const row = db
+      .prepare(
+        "SELECT u.name,u.email,p.avatar_data_url FROM users u LEFT JOIN account_profiles p ON p.user_id=u.id WHERE u.id=?",
+      )
+      .get(userId) as Row | undefined;
+    return row
+      ? {
+          name: String(row.name),
+          email: String(row.email),
+          avatarUrl: typeof row.avatar_data_url === "string" ? row.avatar_data_url : null,
+        }
+      : undefined;
+  },
+  saveAccountProfile(userId: string, name: string, avatarUrl: string | null | undefined): void {
+    db.transaction(() => {
+      db.prepare("UPDATE users SET name=? WHERE id=?").run(name, userId);
+      if (avatarUrl !== undefined)
+        db.prepare(
+          "INSERT INTO account_profiles(user_id,avatar_data_url) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET avatar_data_url=excluded.avatar_data_url",
+        ).run(userId, avatarUrl);
+    })();
+    bumpRevision();
+  },
+  changeMembershipRole(
+    orgId: string,
+    userId: string,
+    role: GuardianRoleName,
+  ): "ok" | "missing" | "last_owner" {
+    return db.transaction(() => {
+      const target = this.getMembership(userId, orgId);
+      if (!target) return "missing" as const;
+      if (target.role === "owner" && role !== "owner" && this.countOwners(orgId) <= 1)
+        return "last_owner" as const;
+      db.prepare(
+        "UPDATE memberships SET role=? WHERE org_id=? AND user_id=? AND revoked_at IS NULL",
+      ).run(role, orgId, userId);
+      bumpRevision();
+      return "ok" as const;
+    })();
+  },
+  getNotificationPreferences(orgId: string): unknown {
+    const r = db
+      .prepare("SELECT preferences_json FROM notification_settings WHERE org_id=?")
+      .get(orgId) as Row | undefined;
+    try {
+      return r?.preferences_json ? JSON.parse(String(r.preferences_json)) : {};
+    } catch {
+      return {};
+    }
+  },
+  setNotificationPreferences(orgId: string, value: unknown): void {
+    db.prepare(
+      "INSERT INTO notification_settings(org_id,email_enabled,updated_at,preferences_json) VALUES(?,1,?,?) ON CONFLICT(org_id) DO UPDATE SET preferences_json=excluded.preferences_json,updated_at=excluded.updated_at",
+    ).run(orgId, nowIso(), JSON.stringify(value));
+  },
+  transitionBalanceAlert(orgId: string, workspaceId: string, below: boolean): boolean {
+    return db.transaction(() => {
+      const r = db
+        .prepare("SELECT below FROM notification_balance_state WHERE org_id=? AND workspace_id=?")
+        .get(orgId, workspaceId) as Row | undefined;
+      if (r && Boolean(r.below) === below) return false;
+      db.prepare(
+        "INSERT INTO notification_balance_state(org_id,workspace_id,below) VALUES(?,?,?) ON CONFLICT(org_id,workspace_id) DO UPDATE SET below=excluded.below",
+      ).run(orgId, workspaceId, below ? 1 : 0);
+      return below;
+    })();
+  },
+
   createEmailVerification(userId: string, token: string, ttlMs: number): void {
     db.prepare(
       "INSERT INTO email_verifications (id, user_id, token_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
@@ -4606,8 +4686,13 @@ export const store = {
         )
         .run(nowIso(), invitation.id, nowIso());
       if (updated.changes !== 1) return { status: "invalid" } as const;
-      this.addMembership(userId, invitation.orgId, invitation.role);
-      return { status: "accepted", orgId: invitation.orgId, role: invitation.role } as const;
+      const existingMembership = this.getMembership(userId, invitation.orgId);
+      if (!existingMembership) this.addMembership(userId, invitation.orgId, invitation.role);
+      return {
+        status: "accepted",
+        orgId: invitation.orgId,
+        role: existingMembership?.role ?? invitation.role,
+      } as const;
     })();
   },
 

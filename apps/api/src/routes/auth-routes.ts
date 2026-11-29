@@ -11,6 +11,7 @@ import { hashPassword, passwordProblem, verifyPassword } from "../auth/password.
 import { isExternalOnly } from "../auth/supabase.js";
 import {
   CSRF_COOKIE,
+  csrfProblem,
   SESSION_COOKIE,
   SESSION_TTL_MS,
   clearSessionCookies,
@@ -65,6 +66,7 @@ function userView(user: UserRow) {
     id: user.id,
     email: user.email,
     name: user.name,
+    avatarUrl: store.getAccountProfile(user.id)?.avatarUrl ?? null,
     createdAt: user.createdAt,
     emailVerified: Boolean(user.emailVerifiedAt),
   };
@@ -366,6 +368,41 @@ export function registerAuthRoutes(app: express.Express) {
     });
   });
 
+  app.patch("/v1/auth/me", (req, res) => {
+    const me = currentUser(req);
+    if (!me) return res.status(401).json({ error: { code: "UNAUTHORIZED" } });
+    const csrf = csrfProblem(req);
+    if (csrf) return res.status(403).json({ error: { code: "CSRF_FAILED", message: csrf } });
+    const body = z
+      .object({
+        name: z.string().trim().min(1).max(80),
+        avatarUrl: z.string().max(140000).nullable().optional(),
+      })
+      .parse(req.body);
+    if (body.avatarUrl) {
+      const match = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/.exec(body.avatarUrl);
+      const image = match ? Buffer.from(match[1]!, "base64") : Buffer.alloc(0);
+      if (
+        image.length < 24 ||
+        image.length > 100000 ||
+        !image.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ||
+        image.toString("ascii", 12, 16) !== "IHDR" ||
+        image.readUInt32BE(16) < 1 ||
+        image.readUInt32BE(20) < 1 ||
+        image.readUInt32BE(16) > 512 ||
+        image.readUInt32BE(20) > 512
+      )
+        return res.status(400).json({
+          error: {
+            code: "INVALID_AVATAR",
+            message: "Use a PNG profile picture up to 512 pixels and 100 KB.",
+          },
+        });
+    }
+    store.saveAccountProfile(me.user.id, body.name, body.avatarUrl);
+    return res.json({ user: userView(store.getUser(me.user.id)!) });
+  });
+
   app.get("/v1/auth/sessions", (req, res) => {
     const me = currentUser(req);
     if (!me) return res.status(401).json({ error: { code: "UNAUTHORIZED" } });
@@ -463,15 +500,23 @@ export function registerAuthRoutes(app: express.Express) {
   app.post(
     "/v1/auth/orgs/:orgId/invitations",
     asyncRoute(async (req, res) => {
-      const gate = requireOwner(req, res);
+      const gate = requireOwner(req, res, true);
       if (!gate) return;
       const body = z
         .object({
           email: emailSchema,
-          role: z.enum(["approver", "viewer", "owner"]).default("approver"),
+          delivery: z.enum(["email", "link"]).default("email"),
+          role: z.enum(["owner", "admin", "member", "approver", "viewer"]).default("member"),
         })
         .parse(req.body);
 
+      const actor = store.getMembership(gate.user.id, gate.orgId)!;
+      if (actor.role !== "owner" && !["admin", "member"].includes(body.role))
+        return res.status(403).json({ error: { code: "OWNER_REQUIRED" } });
+      if (store.listMembersOfOrg(gate.orgId).some((m) => m.email === body.email))
+        return res.status(409).json({
+          error: { code: "ALREADY_MEMBER", message: "This person already belongs to the team." },
+        });
       const token = newToken();
       const invitation = store.createInvitation({
         orgId: gate.orgId,
@@ -484,7 +529,9 @@ export function registerAuthRoutes(app: express.Express) {
       const console = resolveConsoleUrl();
       let emailSent = false;
       let emailError: string | undefined;
-      if (!console.ok) {
+      if (body.delivery === "link") {
+        // Explicit link delivery does not attempt email.
+      } else if (!console.ok) {
         emailError = console.error;
       } else {
         const inviteLink = `${console.url}/console?invite=${encodeURIComponent(token)}`;
@@ -503,24 +550,30 @@ export function registerAuthRoutes(app: express.Express) {
           role: invitation.role,
           expiresAt: invitation.expiresAt,
         },
+        invitationLink: console.ok
+          ? `${console.url}/console?invite=${encodeURIComponent(token)}`
+          : null,
         ...(!emailSent ? { invitationToken: token } : {}),
         emailSent,
         ...(emailError ? { emailError } : {}),
-        note: emailSent
-          ? "Invitation sent. The invitee can accept it with the invited email address."
-          : "Email is unavailable; share this invitation token securely with the invitee.",
+        note:
+          body.delivery === "link"
+            ? "Share this personal invitation link with the invited email address."
+            : emailSent
+              ? "Invitation sent. The invitee can accept it with the invited email address."
+              : "Email is unavailable; share this invitation token securely with the invitee.",
       });
     }),
   );
 
   app.get("/v1/auth/orgs/:orgId/invitations", (req, res) => {
-    const gate = requireOwner(req, res);
+    const gate = requireOwner(req, res, true);
     if (!gate) return;
     res.json({ invitations: store.listInvitations(gate.orgId) });
   });
 
   app.delete("/v1/auth/orgs/:orgId/invitations/:id", (req, res) => {
-    const gate = requireOwner(req, res);
+    const gate = requireOwner(req, res, true);
     if (!gate) return;
     if (!store.revokeInvitation(gate.orgId, req.params.id)) {
       return res.status(404).json({ error: { code: "NOT_FOUND" } });
@@ -569,11 +622,37 @@ export function registerAuthRoutes(app: express.Express) {
     });
   });
 
+  app.patch("/v1/auth/orgs/:orgId/members/:userId", (req, res) => {
+    const gate = requireOwner(req, res, true);
+    if (!gate) return;
+    const body = z
+      .object({ role: z.enum(["owner", "admin", "member", "approver", "viewer"]) })
+      .parse(req.body);
+    const target = store.getMembership(req.params.userId, gate.orgId);
+    if (!target) return res.status(404).json({ error: { code: "NOT_FOUND" } });
+    if (
+      store.getMembership(gate.user.id, gate.orgId)?.role !== "owner" &&
+      (!["admin", "member"].includes(body.role) || !["admin", "member"].includes(target.role))
+    )
+      return res.status(403).json({ error: { code: "OWNER_REQUIRED" } });
+    const outcome = store.changeMembershipRole(gate.orgId, req.params.userId, body.role);
+    if (outcome === "last_owner")
+      return res
+        .status(409)
+        .json({ error: { code: "LAST_OWNER", message: "Keep at least one owner on the team." } });
+    return res.json({ ok: outcome === "ok" });
+  });
+
   app.delete("/v1/auth/orgs/:orgId/members/:userId", (req, res) => {
-    const gate = requireOwner(req, res);
+    const gate = requireOwner(req, res, true);
     if (!gate) return;
     const target = store.getMembership(req.params.userId, gate.orgId);
     if (!target) return res.status(404).json({ error: { code: "NOT_FOUND" } });
+    if (
+      store.getMembership(gate.user.id, gate.orgId)?.role !== "owner" &&
+      !["admin", "member"].includes(target.role)
+    )
+      return res.status(403).json({ error: { code: "OWNER_REQUIRED" } });
     // Removing the last owner would strand the organization with nobody able
     // to administer it — and there is no support channel to recover from that.
     if (target.role === "owner" && store.countOwners(gate.orgId) <= 1) {
@@ -659,15 +738,24 @@ export function registerAuthRoutes(app: express.Express) {
   function requireOwner(
     req: express.Request,
     res: express.Response,
+    allowAdmin = false,
   ): { user: UserRow; orgId: string } | null {
     const me = currentUser(req);
     if (!me) {
       res.status(401).json({ error: { code: "UNAUTHORIZED" } });
       return null;
     }
+    const csrf = csrfProblem(req);
+    if (csrf) {
+      res.status(403).json({ error: { code: "CSRF_FAILED", message: csrf } });
+      return null;
+    }
     const orgId = req.params.orgId;
     const membership = store.getMembership(me.user.id, orgId);
-    if (!membership || membership.role !== "owner") {
+    if (
+      !membership ||
+      (membership.role !== "owner" && !(allowAdmin && membership.role === "admin"))
+    ) {
       res.status(403).json({
         error: { code: "UNAUTHORIZED", message: "This action requires an organization owner." },
       });

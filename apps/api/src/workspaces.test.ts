@@ -329,3 +329,29 @@ test("workspace governance enforces sharing, approval ceilings, quorum and durab
   ensureWorkspaces(org.id);
   assert.equal(canUseWorkspace(org.id, general.id, "approver", approver.id), false);
 });
+
+test("low-balance alerts fire on crossing and rearm after recovery, with preference opt-out", async () => {
+  const { runBalanceAlerts } = await import("./jobs/balance-alerts.js");
+  const { org, general } = setup();
+  store.setNotificationPreferences(org.id, {
+    balanceAlerts: true,
+    productUpdates: false,
+    wallets: { [general.id]: { enabled: true, thresholdUsdc: "101" } },
+  });
+  const lows = () =>
+    store.listNotifications(org.id, { limit: 100 }).filter((n) => n.kind === "balance.low");
+  runBalanceAlerts();
+  runBalanceAlerts();
+  assert.equal(lows().length, 1);
+  store.setNotificationPreferences(org.id, {
+    balanceAlerts: false,
+    productUpdates: false,
+    wallets: { [general.id]: { enabled: true, thresholdUsdc: "101" } },
+  });
+  runBalanceAlerts();
+  assert.equal(lows().length, 1);
+  assert.equal(store.transitionBalanceAlert(org.id, general.id, true), true);
+  assert.equal(store.transitionBalanceAlert(org.id, general.id, true), false);
+  store.transitionBalanceAlert(org.id, general.id, false);
+  assert.equal(store.transitionBalanceAlert(org.id, general.id, true), true);
+});

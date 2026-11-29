@@ -46,7 +46,7 @@ export type AbiAgentResult = {
 export type AbiAgentOptions = {
   attachments?: ChatAttachment[];
   /** Caller's guardian role — shapes "who can do this" guidance, never permissions. */
-  role?: "owner" | "approver" | "viewer";
+  role?: "owner" | "admin" | "member" | "approver" | "viewer";
 };
 
 function preferGoto(results: ToolResult[]): string | undefined {

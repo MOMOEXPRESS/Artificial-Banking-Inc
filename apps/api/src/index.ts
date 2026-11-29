@@ -1,3 +1,4 @@
+import { accountRoleMutationAllowed, adminManagementPath } from "./account-role-policy.js";
 import { LEGAL_FOOTER, formatMicroToUsdc, parseUsdcToMicro } from "@policyvault/common";
 import {
   DevLocalProvider,
@@ -586,7 +587,7 @@ function requireAgentScope(auth: AgentAuth, scope: string, res: express.Response
  * and the membership row decides the role — so one person can hold different
  * roles in different organizations, which a single key could never express.
  */
-type GuardianRole = "owner" | "approver" | "viewer";
+type GuardianRole = "owner" | "admin" | "member" | "approver" | "viewer";
 type GuardianCtx = {
   org: OrgRow;
   role: GuardianRole;
@@ -659,16 +660,42 @@ function guardianRoute(
     (req as express.Request & { guardianCtx?: GuardianCtx }).guardianCtx = ctx;
     // Viewers may read (GET/HEAD) only — mutates require approver or owner.
     const method = req.method.toUpperCase();
-    const isRead = method === "GET" || method === "HEAD";
-    if (ctx.role === "viewer" && !isRead) {
+
+    if (!accountRoleMutationAllowed(ctx.role, method, req.path)) {
       return res.status(403).json({
         error: {
           code: "UNAUTHORIZED",
-          message: "Viewer guardians have read-only access",
+          message: "Your role does not permit this account action",
         },
       });
     }
-    if (opts?.ownerOnly && ctx.role !== "owner") {
+    if (
+      ctx.role === "admin" &&
+      /\/members(?:\/|$)/.test(req.path) &&
+      !["GET", "HEAD"].includes(method)
+    ) {
+      const targetId = String(req.body?.userId ?? req.params.userId ?? "");
+      const target = store.getMembership(targetId, ctx.org.id);
+      if (
+        !target ||
+        !["member", "viewer"].includes(target.role) ||
+        req.body?.role === "approver" ||
+        req.body?.maxApproveUsdc !== undefined
+      )
+        return res
+          .status(403)
+          .json({
+            error: {
+              code: "OWNER_REQUIRED",
+              message: "Only an owner can change payment approval access.",
+            },
+          });
+    }
+    if (
+      opts?.ownerOnly &&
+      ctx.role !== "owner" &&
+      !(ctx.role === "admin" && adminManagementPath(req.path))
+    ) {
       return res.status(403).json({
         error: {
           code: "UNAUTHORIZED",

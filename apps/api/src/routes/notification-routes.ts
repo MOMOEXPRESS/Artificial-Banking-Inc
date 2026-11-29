@@ -1,3 +1,8 @@
+import {
+  notificationPreferencesSchema,
+  readNotificationPreferences,
+} from "../notification-preferences.js";
+import { findWorkspace } from "../workspaces.js";
 /**
  * Notification history for the console bell.
  *
@@ -77,6 +82,7 @@ export function registerNotificationRoutes(
       const settings = store.getNotificationSettings(org.id);
       res.json({
         settings: {
+          preferences: readNotificationPreferences(store.getNotificationPreferences(org.id)),
           email: settings.email,
           emailEnabled: settings.emailEnabled,
           ownerEmail: store.getOrgOwnerEmail(org.id),
@@ -94,8 +100,26 @@ export function registerNotificationRoutes(
           .object({
             email: z.string().trim().email().max(254).nullable().optional(),
             emailEnabled: z.boolean().optional(),
+            preferences: notificationPreferencesSchema.optional(),
           })
           .parse(req.body);
+        if (body.preferences) {
+          for (const id of Object.keys(body.preferences.wallets)) {
+            try {
+              findWorkspace(org.id, id);
+            } catch {
+              return res
+                .status(400)
+                .json({
+                  error: {
+                    code: "INVALID_WORKSPACE",
+                    message: "Choose a workspace in this account.",
+                  },
+                });
+            }
+          }
+          store.setNotificationPreferences(org.id, body.preferences);
+        }
         const settings = store.setNotificationSettings(org.id, {
           email: body.email === undefined ? undefined : (body.email?.toLowerCase() ?? null),
           emailEnabled: body.emailEnabled,
@@ -103,6 +127,7 @@ export function registerNotificationRoutes(
         res.json({
           settings: {
             ...settings,
+            preferences: readNotificationPreferences(store.getNotificationPreferences(org.id)),
             ownerEmail: store.getOrgOwnerEmail(org.id),
             effectiveRecipient: notificationRecipient(org.id),
           },

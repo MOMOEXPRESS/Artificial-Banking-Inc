@@ -871,3 +871,94 @@ describe("go-live (sandbox mode removed)", () => {
     assert.equal(store.getUnbackedMicro(orgId), 1_000_000n);
   });
 });
+
+describe("personal profile and account team roles", () => {
+  it("saves personal name without changing organization, rejects unauthenticated and cross-site writes", async () => {
+    const jar = new Jar();
+    await signup(jar);
+    const before = (await (await call("/v1/auth/me", { jar })).json()) as any;
+    const saved = await call("/v1/auth/me", {
+      jar,
+      method: "PATCH",
+      body: { name: "Updated Person" },
+    });
+    assert.equal(saved.status, 200);
+    const after = (await saved.json()) as any;
+    assert.equal(after.user.name, "Updated Person");
+    assert.equal(after.user.email, before.user.email);
+    const refreshed = (await (await call("/v1/auth/me", { jar })).json()) as any;
+    assert.deepEqual(refreshed.orgs, before.orgs);
+    assert.equal(
+      (await call("/v1/auth/me", { method: "PATCH", body: { name: "Other" } })).status,
+      401,
+    );
+    assert.equal(
+      (
+        await call("/v1/auth/me", {
+          method: "PATCH",
+          headers: { cookie: jar.header(), "x-abi-csrf": "wrong" },
+          body: { name: "Other" },
+        })
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await call("/v1/auth/me", {
+          jar,
+          method: "PATCH",
+          body: { name: "Updated Person", avatarUrl: "data:image/svg+xml;base64,PHN2Zy8+" },
+        })
+      ).status,
+      400,
+    );
+  });
+  it("protects the last owner and prevents an admin from granting ownership or approval rights", async () => {
+    const owner = new Jar();
+    await signup(owner);
+    const me = (await (await call("/v1/auth/me", { jar: owner })).json()) as any;
+    const orgId = me.orgs[0].id;
+    const { store } = await import("../store.js");
+    const admin = new Jar();
+    await signup(admin);
+    const other = (await (await call("/v1/auth/me", { jar: admin })).json()) as any;
+    store.addMembership(other.user.id, orgId, "admin");
+    const basePath = `/v1/auth/orgs/${orgId}`;
+    assert.equal(
+      (
+        await call(`${basePath}/members/${me.user.id}`, {
+          jar: owner,
+          method: "PATCH",
+          body: { role: "member" },
+        })
+      ).status,
+      409,
+    );
+    for (const role of ["owner", "approver"]) {
+      assert.equal(
+        (
+          await call(`${basePath}/invitations`, {
+            jar: admin,
+            method: "POST",
+            body: { email: uniqueEmail(), role, delivery: "link" },
+          })
+        ).status,
+        403,
+      );
+    }
+    assert.equal(
+      (await call(`${basePath}/members/${me.user.id}`, { jar: admin, method: "DELETE" })).status,
+      403,
+    );
+    const invited = await call(`${basePath}/invitations`, {
+      jar: admin,
+      method: "POST",
+      body: { email: uniqueEmail(), role: "member", delivery: "link" },
+    });
+    assert.equal(invited.status, 201);
+    const body = (await invited.json()) as any;
+    assert.equal(body.emailSent, false);
+    assert.equal(body.invitation.role, "member");
+    assert.ok(body.invitationLink || body.invitationToken);
+  });
+});

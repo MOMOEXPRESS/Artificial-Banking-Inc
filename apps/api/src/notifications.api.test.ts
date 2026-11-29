@@ -183,6 +183,13 @@ describe("GET /v1/guardian/notifications", () => {
 });
 
 describe("action events", () => {
+  it("workspace card creation records once even when the request is replayed", async () => {
+    const org = newOrg();
+    const body = { name: "New team", idempotencyKey: crypto.randomUUID() };
+    for (let i = 0; i < 2; i++)
+      assert.equal((await call("/v1/guardian/workspaces", org.guardianKey, body)).status, 201);
+    assert.equal(kinds(org.id).filter((k) => k === "card.created").length, 1);
+  });
   it("agent created, key rotated, key revoked", async () => {
     const org = newOrg();
     const budget = store.createDepartment(org.id, "Ops");

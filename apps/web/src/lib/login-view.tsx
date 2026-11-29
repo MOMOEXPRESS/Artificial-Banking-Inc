@@ -549,7 +549,7 @@ export function Login({
         </Link>
         <div className="login-reveal">
           <div className="login-brand-beat">
-            <ABLockup size={180} tone="#fff" />
+            <ABLockup size={180} tone="#292b2d" />
           </div>
           <div className="login-card">
             <span className="pill bad" style={{ marginBottom: 16 }}>
@@ -600,11 +600,12 @@ export function Login({
 
       <div className="login-reveal">
         <div className="login-brand-beat">
-          <ABLockup size={showKeys ? 140 : 180} tone="#fff" />
+          <ABLockup size={showKeys ? 140 : 180} tone="#292b2d" />
         </div>
 
         {showLogin && (
           <div className="login-card">
+            <h1 className="abi-login-title">Welcome to ABI</h1>
             <p className="login-sub">
               Policy-controlled USDC wallets for AI agents. Sign in with your account, or create one
               — agent API keys are issued separately, inside the console.

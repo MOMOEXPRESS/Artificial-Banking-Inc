@@ -652,7 +652,7 @@ export function assertWorkspaceMovement(
 
 export function canUseWorkspace(orgId: string, workspaceId: string, role: string, userId?: string) {
   const w = findWorkspace(orgId, workspaceId);
-  if (role === "owner") return true;
+  if (role === "owner" || role === "admin") return true;
   if (userId)
     return !!db()
       .prepare("SELECT 1 FROM abi_workspace_members WHERE workspace_id=? AND user_id=?")

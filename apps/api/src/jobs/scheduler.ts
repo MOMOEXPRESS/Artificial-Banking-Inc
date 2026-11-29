@@ -1,3 +1,4 @@
+import { runBalanceAlerts } from "./balance-alerts.js";
 /**
  * Background job scheduler.
  *
@@ -43,6 +44,7 @@ export interface JobDefinition {
 export const HOLDER_ID = `${process.pid}-${randomBytes(4).toString("hex")}`;
 
 export const JOBS: JobDefinition[] = [
+  { name: "balance-alerts", intervalMs: 60000, leaseMs: 60000, run: runBalanceAlerts },
   {
     name: "escrow-timeouts",
     intervalMs: 10_000,

@@ -53,6 +53,7 @@ function PasswordField({
           className="input sm"
           type={shown ? "text" : "password"}
           autoComplete={autoComplete}
+          aria-label={label}
           value={value}
           disabled={disabled}
           required={required}
@@ -90,6 +91,7 @@ export function AccountAccessPanel({
   /** Shared sign-out (lib/sign-out.ts): revokes, clears, redirects. */
   onSignOut: (everywhere: boolean) => void;
 }) {
+  const [editing, setEditing] = useState(false);
   const [email, setEmail] = useState<string | null>(null);
   const [external, setExternal] = useState(false);
   const [current, setCurrent] = useState("");
@@ -164,26 +166,6 @@ export function AccountAccessPanel({
           <p>{email}</p>
         </div>
       )}
-      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-        <Button type="button" size="sm" disabled={locked} onClick={() => onSignOut(false)}>
-          Log out
-        </Button>
-        {isSessionUser ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={locked}
-            onClick={() => {
-              if (window.confirm("Sign out of every device and browser, including this one?")) {
-                onSignOut(true);
-              }
-            }}
-          >
-            Log out everywhere
-          </Button>
-        ) : null}
-      </div>
 
       {isSessionUser && external && (
         <p className="faint">
@@ -191,7 +173,15 @@ export function AccountAccessPanel({
           separate ABI password was created.
         </p>
       )}
-      {isSessionUser && !external ? (
+      {isSessionUser && !external && (
+        <div className="account-password-heading">
+          <h2>Password</h2>
+          <Button variant="ghost" disabled={locked} onClick={() => setEditing((v) => !v)}>
+            {editing ? "Cancel" : "Change password"}
+          </Button>
+        </div>
+      )}
+      {isSessionUser && !external && editing ? (
         <form
           aria-label="Change password"
           className="settings-password-form"
@@ -267,6 +257,29 @@ export function AccountAccessPanel({
           </p>
         </form>
       ) : null}
+      <details className="account-signout-options">
+        <summary>Sign-out options</summary>{" "}
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <Button type="button" size="sm" disabled={locked} onClick={() => onSignOut(false)}>
+            Log out
+          </Button>
+          {isSessionUser ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={locked}
+              onClick={() => {
+                if (window.confirm("Sign out of every device and browser, including this one?")) {
+                  onSignOut(true);
+                }
+              }}
+            >
+              Log out everywhere
+            </Button>
+          ) : null}
+        </div>
+      </details>
     </div>
   );
 }

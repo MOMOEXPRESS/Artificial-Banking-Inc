@@ -38,7 +38,7 @@ export type OrgView = {
     kind?: "buyer" | "seller";
     settings?: Record<string, unknown>;
   };
-  actor?: { role: "owner" | "approver" | "viewer"; guardianId: string };
+  actor?: { role: "owner" | "admin" | "member" | "approver" | "viewer"; guardianId: string };
   agents: {
     id: string;
     name: string;

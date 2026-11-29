@@ -1,3 +1,4 @@
+import { recordNotification } from "./notifications.js";
 import type express from "express";
 import {
   createCardFunding,
@@ -183,7 +184,33 @@ export function registerCardFundingRoutes(
       } catch {
         return res.status(400).json({ error: { code: "INVALID_EVENT" } });
       }
-      return res.json(await fundingService().webhook(event));
+      const fundingId = event.data?.object?.metadata?.abiFundingId;
+      const db = commerceDatabase();
+      const service = fundingService();
+      const before =
+        typeof fundingId === "string"
+          ? (db
+              .prepare("SELECT org_id,status,amount FROM card_funding_intents WHERE id=?")
+              .get(fundingId) as { org_id: string; status: string; amount: number } | undefined)
+          : undefined;
+      const result = await service.webhook(event);
+      if (!("duplicate" in result) && before) {
+        const after = db
+          .prepare("SELECT status FROM card_funding_intents WHERE id=?")
+          .get(fundingId) as { status: string } | undefined;
+        if (
+          after &&
+          before.status !== after.status &&
+          ["funded", "failed"].includes(after.status)
+        ) {
+          recordNotification(
+            before.org_id,
+            after.status === "funded" ? "billing.payment_succeeded" : "billing.payment_failed",
+            { amountUsdc: (before.amount / 100).toFixed(2), fundingId },
+          );
+        }
+      }
+      return res.json(result);
     }),
   );
 }

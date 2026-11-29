@@ -351,6 +351,12 @@ model AbiWorkspaces {
   @@map("abi_workspaces")
 }
 
+model AccountProfiles {
+  userId String @id @map("user_id") // -> users.id
+  avatarDataUrl String? @map("avatar_data_url")
+  @@map("account_profiles")
+}
+
 model Accounts {
   id String @id
   orgId String @map("org_id") // -> orgs.id
@@ -735,11 +741,21 @@ model Merchants {
   @@map("merchants")
 }
 
+model NotificationBalanceState {
+  orgId String @map("org_id") // -> orgs.id
+  workspaceId String @map("workspace_id")
+  below Int @default(0)
+  @@id([orgId, workspaceId])
+  @@unique([orgId, workspaceId])
+  @@map("notification_balance_state")
+}
+
 model NotificationSettings {
   orgId String @id @map("org_id")
   email String?
   emailEnabled Int @default(1) @map("email_enabled")
   updatedAt String @map("updated_at")
+  preferencesJson String? @map("preferences_json")
   @@map("notification_settings")
 }
 

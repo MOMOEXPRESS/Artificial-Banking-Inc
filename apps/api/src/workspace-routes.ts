@@ -1,3 +1,4 @@
+import { recordNotification } from "./notifications.js";
 import { accountTreasuryView, allocateAccountTreasury } from "./account-treasury.js";
 import {
   workspaceGovernance,
@@ -275,7 +276,17 @@ export function registerWorkspaceRoutes(
         .object({ name: z.string().trim().min(1).max(80), idempotencyKey: key })
         .strict()
         .parse(req.body);
+      ensureWorkspaces(org.id);
+      const previous = commerceDatabase()
+        .prepare("SELECT id FROM abi_workspaces WHERE org_id=? AND create_key=?")
+        .get(org.id, b.idempotencyKey);
       const workspace = createWorkspace(org.id, b.name, b.idempotencyKey);
+      if (!previous)
+        recordNotification(org.id, "card.created", {
+          workspaceId: workspace.id,
+          cardId: workspace.card.id,
+          workspaceName: workspace.name,
+        });
       return res.status(201).json({ workspace });
     }, true),
   );

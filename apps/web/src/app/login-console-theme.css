@@ -1,0 +1,123 @@
+/* Same warm silver, working fields and blue actions as the signed-in console. */
+.login-wrap {
+  --color-fg: #292b2d;
+  --color-fg-muted: #555854;
+  --color-fg-faint: #62665e;
+  --color-surface-solid: #fafaf8;
+  --color-surface-2: #e9ece6;
+  --color-surface-3: #e1e5dd;
+  --color-border: #dce0d8;
+  --color-canvas: #f5f4f1;
+  --border: #dce0d8;
+  --text: #292b2d;
+  --muted: #555854;
+  --faint: #62665e;
+  --color-accent: #2878c9;
+  --accent: #2878c9;
+  background:
+    radial-gradient(ellipse at 85% 8%, #c0b29324, transparent 50%),
+    radial-gradient(ellipse at 10% 90%, #b6c9d02b, transparent 52%), #f5f4f1;
+  color: #292b2d;
+}
+.login-wrap .login-back {
+  background: #fafafacc;
+  color: #424a3d;
+  border-color: #ffffffb3;
+  box-shadow: 0 6px 18px -12px #30382d40;
+  font-weight: 400;
+}
+.login-wrap .login-back:hover {
+  background: #fff;
+  color: #292b2d;
+}
+.login-wrap .login-brand-beat {
+  filter: none;
+  animation: none;
+}
+.login-wrap .login-reveal {
+  gap: 28px;
+}
+.login-wrap.is-ready .login-reveal {
+  transition:
+    opacity 180ms ease-out,
+    transform 180ms ease-out;
+}
+.login-wrap .login-card {
+  background: #ffffffb3;
+  border: 0;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 1px 0 #fffffff2,
+    0 12px 38px -22px #30372d4d;
+  backdrop-filter: blur(20px);
+  color: #292b2d;
+}
+.login-wrap.is-ready .login-card {
+  animation: none;
+}
+.login-wrap .abi-login-title {
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  margin: 0 0 12px;
+}
+.login-wrap .login-sub {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #555854;
+}
+.login-wrap .login-mode-row {
+  background: #e9ece6;
+  border: 0;
+  border-radius: 7px;
+}
+.login-wrap .login-mode-btn {
+  color: #555854;
+  font-weight: 400;
+  font-size: 13px;
+  border-radius: 5px;
+}
+.login-wrap .login-mode-btn.on {
+  background: #fafafa;
+  color: #262d23;
+  box-shadow: 0 2px 5px #242a211c;
+}
+.login-wrap input:not([type="checkbox"]) {
+  background: #e5e7e3;
+  border: 0;
+  border-radius: 7px;
+  color: #292b2d;
+  box-shadow: inset 0 1px 2px #30382d0a;
+}
+.login-wrap input::placeholder {
+  color: #74796f;
+}
+.login-wrap input:focus-visible {
+  outline: 2px solid #2878c9;
+  outline-offset: 3px;
+}
+.login-wrap .abi-social-signin button {
+  background: #fafafa;
+  color: #292b2d;
+  border: 1px solid #dce0d8;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.login-wrap .abi-social-signin button:hover {
+  background: #eef1ea;
+}
+.login-wrap .login-forgot-link {
+  color: #2567a6;
+}
+.login-wrap .login-stage {
+  background: transparent;
+}
+@media (max-width: 520px) {
+  .login-wrap {
+    padding: 88px 20px 32px;
+  }
+  .login-wrap .login-card {
+    padding: 26px 22px;
+  }
+}

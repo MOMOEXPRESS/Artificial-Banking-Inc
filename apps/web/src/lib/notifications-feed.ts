@@ -113,6 +113,8 @@ export function maxId(items: NotificationItem[], fallback: number | null): numbe
 /** Console views a notification may deep-link to; anything else is ignored. */
 const VIEWS = new Set([
   "overview",
+  "billing",
+  "marketplace",
   "treasury",
   "agents",
   "payments",
