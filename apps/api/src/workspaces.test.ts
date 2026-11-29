@@ -355,3 +355,33 @@ test("low-balance alerts fire on crossing and rearm after recovery, with prefere
   store.transitionBalanceAlert(org.id, general.id, false);
   assert.equal(store.transitionBalanceAlert(org.id, general.id, true), true);
 });
+
+test("Admin and Member workspace sharing never grants an approval seat", async () => {
+  const { workspaceGovernance, workspaceVoteGate } = await import("./workspace-governance.js");
+  const { org, general } = setup();
+  setCard(org.id, general.id, { limitUsdc: "50" });
+  const agent = connectAgent(org.id, general.id, {
+    name: "Shared agent",
+    pay: true,
+    ttlHours: 24,
+    key: crypto.randomUUID(),
+  });
+  for (const role of ["admin", "member"] as const) {
+    const user = store.createUser({
+      email: crypto.randomUUID() + "@example.com",
+      name: role,
+      passwordHash: "x",
+    });
+    if ("conflict" in user) throw Error("duplicate");
+    store.addMembership(user.id, org.id, role);
+    commerceDatabase()
+      .prepare("INSERT INTO abi_workspace_members(workspace_id,user_id) VALUES(?,?)")
+      .run(general.id, user.id);
+    const member = workspaceGovernance(org.id, general.id).members.find(
+      (m) => m.userId === user.id,
+    )!;
+    assert.equal(member.enabled, true);
+    assert.equal(member.role, "viewer");
+    assert.equal(workspaceVoteGate(org.id, agent.agentId, "user:" + user.id, 1n).ok, false);
+  }
+});

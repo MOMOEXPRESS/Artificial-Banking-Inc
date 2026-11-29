@@ -25,7 +25,7 @@ export function workspaceGovernance(orgId: string, workspaceId: string) {
       role:
         m.role === "owner"
           ? "owner"
-          : m.role === "viewer"
+          : ["viewer", "member", "admin"].includes(m.role)
             ? "viewer"
             : (control?.role ?? "approver"),
       maxApproveUsdc:

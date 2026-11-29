@@ -1603,7 +1603,7 @@ export default function Console() {
                     initialTab={tabHint}
                     org={org}
                     gFetch={gFetch}
-                    readOnly={readOnly}
+                    readOnly={readOnly || (org?.actor?.role !== "owner" && !session.guardianKey)}
                     onNavigate={(v, t) => setView(v, t)}
                   />
                 )}
