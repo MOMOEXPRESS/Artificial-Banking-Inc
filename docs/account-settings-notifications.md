@@ -8,11 +8,11 @@ The notification bell pages by server cursor, supports all/unread filtering and 
 
 Low-balance thresholds compare confirmed available workspace ledger USDC, including the default treasury allocation. A durable latch emits on entering the low state and rearms after recovery or opt-out. No cross-chain price conversion or real-money activity is introduced. The preview remains testnet-only.
 
-## OAuth configuration follow-up
+## OAuth configuration verification
 
-Production `/auth/start` correctly requests the production `/auth/callback` for both Google and GitHub. A controlled invalid verification request with that same redirect fell back to `http://localhost:3000`, indicating that the production callback is not accepted by Supabase redirect configuration. The connected Supabase tools do not expose Auth configuration updates.
+Production `/auth/start` correctly requests the production `/auth/callback` for both Google and GitHub. A controlled invalid verification request with that same redirect fell back to `http://localhost:3000`, indicating that the production callback is not accepted by Supabase redirect configuration. The connected Supabase tools do not expose Auth configuration updates. The user subsequently saved the configuration in Supabase, and the same controlled probe then returned to the production `/auth/callback` instead of localhost.
 
-In the existing project's Authentication URL Configuration, set Site URL to `https://artificial-banking-inc-web.vercel.app` and include `https://artificial-banking-inc-web.vercel.app/auth/callback` in Redirect URLs. Preserve development entries still in use. Recheck both providers with an actual user-controlled sign-in after configuration; public redirect probes are not proof of a completed authenticated login.
+The production Authentication URL Configuration should retain Site URL `https://artificial-banking-inc-web.vercel.app` and include `https://artificial-banking-inc-web.vercel.app/auth/callback` in Redirect URLs. Preserve development entries still in use. Recheck both providers with an actual user-controlled sign-in after configuration; public redirect probes are not proof of a completed authenticated login.
 
 ## Verification
 
