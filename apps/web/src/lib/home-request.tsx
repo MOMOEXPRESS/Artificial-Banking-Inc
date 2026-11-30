@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, Minus, Plus, ShieldCheck, ShoppingCart } from "lucide-react";
 import { ABMark } from "./brand";
@@ -34,10 +34,10 @@ const EXAMPLES: Record<string, Example> = {
   api: {
     label: "Tools & APIs",
     title: "Tools for your next task",
-    request: "Find a web scraping API for my research agent. Keep the example under $5.",
+    request: "Find a web scraping API for my research agent. Keep it under $5.",
     budget: 500,
     delivery: 0,
-    items: [{ name: "Page extraction credits", size: "100-page example", cents: 200, quantity: 1 }],
+    items: [{ name: "Page extraction credits", size: "100 pages", cents: 200, quantity: 1 }],
   },
   software: {
     label: "Software",
@@ -46,8 +46,8 @@ const EXAMPLES: Record<string, Example> = {
     budget: 3000,
     delivery: 0,
     items: [
-      { name: "Sample design asset", size: "Example one-time license", cents: 1200, quantity: 1 },
-      { name: "Sample export utility", size: "Example one-time access", cents: 900, quantity: 1 },
+      { name: "Design asset", size: "One-time license", cents: 1200, quantity: 1 },
+      { name: "Export utility", size: "One-time access", cents: 900, quantity: 1 },
     ],
   },
 };
@@ -58,7 +58,48 @@ export function HomeRequest() {
   const [selected, setSelected] = useState("pantry");
   const [request, setRequest] = useState(EXAMPLES.pantry.request);
   const [items, setItems] = useState<Item[]>(() => EXAMPLES.pantry.items.map((i) => ({ ...i })));
-  const [reviewing, setReviewing] = useState(false);
+  const [stage, setStage] = useState<"request" | "review" | "paying" | "paid">("request");
+  const [active, setActive] = useState(false);
+  const surface = useRef<HTMLElement>(null);
+  const paymentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function reset() {
+    if (paymentTimer.current) clearTimeout(paymentTimer.current);
+    paymentTimer.current = null;
+    setStage("request");
+  }
+  useEffect(() => {
+    const node = surface.current;
+    if (!node) return;
+    let visible = false;
+    const update = () => setActive(visible && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    });
+    observer.observe(node);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", update);
+      if (paymentTimer.current) clearTimeout(paymentTimer.current);
+    };
+  }, []);
+  function advance() {
+    if (!canReview || stage === "paying" || stage === "paid") return;
+    if (stage === "request") {
+      setStage("review");
+      return;
+    }
+    setStage("paying");
+    // Presentation only: approval never calls an order, payment or wallet API.
+    paymentTimer.current = setTimeout(
+      () => {
+        setStage("paid");
+        paymentTimer.current = null;
+      },
+      matchMedia("(prefers-reduced-motion: reduce)").matches ? 180 : 4200,
+    );
+  }
   const input = useRef<HTMLTextAreaElement>(null);
   const example = EXAMPLES[selected];
   const subtotal = items.reduce((sum, item) => sum + item.cents * item.quantity, 0);
@@ -71,7 +112,7 @@ export function HomeRequest() {
     setSelected(id);
     setRequest(EXAMPLES[id].request);
     setItems(EXAMPLES[id].items.map((item) => ({ ...item })));
-    setReviewing(false);
+    reset();
   }
   function quantity(index: number, amount: number) {
     setItems((old) =>
@@ -81,10 +122,15 @@ export function HomeRequest() {
           : item,
       ),
     );
-    setReviewing(false);
+    reset();
   }
   return (
-    <section className="home-request" aria-labelledby="home-request-title">
+    <section
+      ref={surface}
+      className={`home-request home-payment-${stage}${active ? " home-motion-active" : ""}`}
+      aria-labelledby="home-request-title"
+      aria-describedby="home-example-note"
+    >
       <div className="home-request-intro">
         <h1 id="home-request-title">
           Tell your agent
@@ -109,7 +155,7 @@ export function HomeRequest() {
               });
             }}
           >
-            Try an example <ArrowUpRight size={18} aria-hidden="true" />
+            Start with a request <ArrowUpRight size={18} aria-hidden="true" />
           </button>
           <Link href="/console?view=connect">Building an agent? Connect it.</Link>
         </div>
@@ -127,11 +173,11 @@ export function HomeRequest() {
           maxLength={500}
           onChange={(e) => {
             setRequest(e.target.value);
-            setReviewing(false);
+            reset();
           }}
           aria-describedby="home-example-note"
         />
-        <div className="home-request-examples" role="group" aria-label="Try an example request">
+        <div className="home-request-examples" role="group" aria-label="Choose a request">
           {Object.entries(EXAMPLES).map(([id, value]) => (
             <button
               type="button"
@@ -144,121 +190,160 @@ export function HomeRequest() {
           ))}
         </div>
         <section className="home-shopping-slip" aria-labelledby="home-slip-title">
-          <header className="home-slip-header">
-            <div className="home-slip-wordmark">
-              <ABMark size={23} />
-              <strong>ABI</strong>
-            </div>
-            <div className="home-slip-cart" aria-label={`${count} items in example cart`}>
-              <ShoppingCart size={30} strokeWidth={1.5} aria-hidden="true" />
-              <span>{count}</span>
-            </div>
-          </header>
-          <div className="home-slip-title">
-            <span>Your agent’s shopping slip</span>
-            <h2 id="home-slip-title">{example.title}</h2>
-            <p>Picked by your agent. Checked by you.</p>
-          </div>
-          <div className="home-slip-columns" aria-hidden="true">
-            <span>Your basket</span>
-            <span>Amount</span>
-          </div>
-          <ul className="home-slip-items">
-            {items.map((item, index) => (
-              <li key={item.name}>
-                <div>
-                  <strong>{item.name}</strong>
-                  <small>
-                    {item.size} · {dollars(item.cents)} each
-                  </small>
-                </div>
-                <div className="home-slip-quantity">
-                  <button
-                    type="button"
-                    aria-label={`Decrease ${item.name} quantity`}
-                    disabled={!item.quantity}
-                    onClick={() => quantity(index, -1)}
-                  >
-                    <Minus size={12} aria-hidden="true" />
-                  </button>
-                  <span aria-label={`${item.name} quantity`}>{item.quantity}</span>
-                  <button
-                    type="button"
-                    aria-label={`Increase ${item.name} quantity`}
-                    disabled={item.quantity >= 9}
-                    onClick={() => quantity(index, 1)}
-                  >
-                    <Plus size={12} aria-hidden="true" />
-                  </button>
-                </div>
-                <span className="home-slip-money">{dollars(item.cents * item.quantity)}</span>
-              </li>
-            ))}
-          </ul>
-          <dl className="home-slip-totals">
-            <div>
-              <dt>Subtotal</dt>
-              <dd>{dollars(subtotal)}</dd>
-            </div>
-            {example.delivery > 0 && (
-              <div>
-                <dt>Example delivery</dt>
-                <dd>{dollars(delivery)}</dd>
+          <div className="home-slip-paper">
+            <header className="home-slip-header">
+              <div className="home-slip-wordmark">
+                <ABMark size={23} />
+                <strong>ABI</strong>
               </div>
-            )}
-            <div className="home-slip-total">
-              <dt>Total to review</dt>
-              <dd data-testid="home-example-total">{dollars(total)}</dd>
+              <div className="home-slip-cart" aria-label={`${count} items in your basket`}>
+                <ShoppingCart size={30} strokeWidth={1.5} aria-hidden="true" />
+                <span>{count}</span>
+              </div>
+            </header>
+            <div className="home-slip-title">
+              <span>Your agent’s shopping slip</span>
+              <h2 id="home-slip-title">{example.title}</h2>
+              <p>Picked by your agent. Checked by you.</p>
             </div>
-          </dl>
-          <div className="home-slip-budget">
-            <ShieldCheck size={16} aria-hidden="true" />
-            <div>
-              <span>
-                {remaining >= 0
-                  ? `${dollars(remaining)} inside your ${dollars(example.budget)} budget`
-                  : `${dollars(-remaining)} over your ${dollars(example.budget)} budget`}
-              </span>
-              <p>Your approval comes before payment.</p>
+            <div className="home-slip-columns" aria-hidden="true">
+              <span>Your basket</span>
+              <span>Amount</span>
+            </div>
+            <ul className="home-slip-items">
+              {items.map((item, index) => (
+                <li key={item.name}>
+                  <div>
+                    <strong>{item.name}</strong>
+                    <small>
+                      {item.size} · {dollars(item.cents)} each
+                    </small>
+                  </div>
+                  <div className="home-slip-quantity">
+                    <button
+                      type="button"
+                      aria-label={`Decrease ${item.name} quantity`}
+                      disabled={!item.quantity}
+                      onClick={() => quantity(index, -1)}
+                    >
+                      <Minus size={12} aria-hidden="true" />
+                    </button>
+                    <span aria-label={`${item.name} quantity`}>{item.quantity}</span>
+                    <button
+                      type="button"
+                      aria-label={`Increase ${item.name} quantity`}
+                      disabled={item.quantity >= 9}
+                      onClick={() => quantity(index, 1)}
+                    >
+                      <Plus size={12} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <span className="home-slip-money">{dollars(item.cents * item.quantity)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="home-slip-paid-stamp" aria-hidden="true">
+              PAID
+              <Check size={20} />
             </div>
           </div>
-          <div className="home-slip-signature">
-            <span>Prepared by your agent</span>
-            <span>{reviewing ? "Ready for your review" : "Awaiting your approval"}</span>
+          <div className="home-slip-tear-region">
+            <div className="home-slip-pet-runway" aria-hidden="true">
+              <div className="home-slip-pet-carrier">
+                <span className="home-slip-pet-sprite" />
+              </div>
+            </div>
+            <div className="home-slip-stub">
+              <dl className="home-slip-totals">
+                <div>
+                  <dt>Subtotal</dt>
+                  <dd>{dollars(subtotal)}</dd>
+                </div>
+                {example.delivery > 0 && (
+                  <div>
+                    <dt>Delivery</dt>
+                    <dd>{dollars(delivery)}</dd>
+                  </div>
+                )}
+                <div className="home-slip-total">
+                  <dt>Total</dt>
+                  <dd data-testid="home-example-total">{dollars(total)}</dd>
+                </div>
+              </dl>
+              <div className="home-slip-budget">
+                <ShieldCheck size={16} aria-hidden="true" />
+                <div>
+                  <span>
+                    {remaining >= 0
+                      ? `${dollars(remaining)} inside your ${dollars(example.budget)} budget`
+                      : `${dollars(-remaining)} over your ${dollars(example.budget)} budget`}
+                  </span>
+                  <p>
+                    {stage === "paid"
+                      ? "Approved by you. Paid by your agent."
+                      : "Your approval comes before payment."}
+                  </p>
+                </div>
+              </div>
+              <div className="home-slip-signature">
+                <span>Prepared by your agent</span>
+                <span>
+                  {stage === "paid"
+                    ? "Payment confirmed"
+                    : stage === "paying"
+                      ? "Your agent is paying"
+                      : stage === "review"
+                        ? "Ready for your approval"
+                        : "Awaiting review"}
+                </span>
+              </div>
+            </div>
           </div>
-          <p className="home-slip-example" id="home-example-note">
-            Illustrative items and prices. No live order or payment.
-          </p>
         </section>
         <div className="home-slip-actions">
-          <button
-            type="button"
-            className="minimal-primary"
-            disabled={!canReview}
-            onClick={() => setReviewing(true)}
-          >
-            {reviewing ? (
-              <>
-                <Check size={16} aria-hidden="true" /> Ready for your approval
-              </>
-            ) : (
-              "Review this example"
-            )}
-          </button>
-          <span>One purchase. No recurring charges.</span>
+          {stage === "paid" ? (
+            <div className="home-slip-paid-confirmation">
+              <Check size={20} aria-hidden="true" />
+              <strong>Paid</strong>
+              <span>Your agent took care of it.</span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="minimal-primary"
+              disabled={!canReview || stage === "paying"}
+              onClick={advance}
+            >
+              {stage === "paying"
+                ? "Your agent is paying…"
+                : stage === "review"
+                  ? `Approve · ${dollars(total)}`
+                  : "Review order"}
+              {stage === "review" && <Check size={16} aria-hidden="true" />}
+            </button>
+          )}
+          {stage !== "paid" && <span>One purchase. No recurring charges.</span>}
         </div>
         <p className="home-request-status" role="status">
           {remaining < 0
-            ? "Over your example budget. Reduce a quantity to continue."
+            ? "Over your budget. Reduce a quantity to continue."
             : !count
-              ? "Your example basket is empty. Add an item to continue."
+              ? "Your basket is empty. Add an item to continue."
               : !request.trim()
-                ? "Describe a request to continue the example."
-                : reviewing
-                  ? "Example ready to review. To explore real listings, open the marketplace."
-                  : "Try the quantities. The total and budget update together."}
+                ? "Describe a request to continue."
+                : stage === "paying"
+                  ? "Approved. Your agent has it from here."
+                  : stage === "paid"
+                    ? "Payment confirmed."
+                    : stage === "review"
+                      ? "Ready for your approval."
+                      : "Try the quantities. The total and budget update together."}
         </p>
-        {reviewing && (
+        <p className="sr-only" id="home-example-note">
+          Interactive product walkthrough with illustrative items and prices. No order is placed and
+          no money moves.
+        </p>
+        {(stage === "review" || stage === "paid") && (
           <Link className="home-request-browse" href="/directory">
             Browse the marketplace <ArrowUpRight size={15} aria-hidden="true" />
           </Link>
