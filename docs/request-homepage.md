@@ -1,0 +1,13 @@
+# Request-first public homepage
+
+The ABI homepage now opens with “Tell your agent what you need” and an interactive illustrative shopping slip. The existing “Everything your agents need. One marketplace.” hero follows it, preserving Connect and catalogue entry points, compatible-agent logos, category links, spending controls and the seller path.
+
+The slip updates quantities, itemized amounts, delivery, total and budget using integer cents. Review is blocked for an empty request, empty basket or over-budget example. Selecting Everyday shopping, Tools & APIs or Software restores that example’s basket. Request text is local input: it does not invoke a model or trigger agent fulfillment. Review changes the example status and offers the real marketplace link; it creates no order and calls no payment API or wallet.
+
+The homepage catalogue shows the derived `INTEGRATED_LISTINGS.length` count (944 in the reviewed snapshot) with the existing listing carousel and provider availability note. Homepage search and filters are removed. Public GitHub repository links are removed from shared navigation and footer. About uses ordinary language for shoppers, developers and sellers, retains the existing illustrations and states the current testnet-preview boundary. `/directory` and authenticated Marketplace are unchanged.
+
+This refines the existing ABI identity: Inter, the official mark, charcoal text, restrained blue actions and liquid-glass public navigation remain. Warm paper, dashed rules, a die-cut edge and tabular amounts belong to the local shopping-slip component. Shared product and design-system files are preserved. Source: `apps/web/src/lib/home-request.tsx`, `home-catalogue.tsx`, `apps/web/src/app/home-request.css`, homepage/About routes and `marketing-shell.tsx`. The surface authority and detailed comparison are in `.impeccable/briefs/request-homepage.md`.
+
+Validation passed: 181 web unit tests, typecheck and production Next.js build. The bounded browser report at `.impeccable/review/request-homepage/report.json` covers 1440px, 390px, 320px and 1995px, totals ($36.40 pantry, $47.90 over-budget state, $2.00 API and $21.00 software), empty-state blocking, navigation/search removal and no horizontal overflow or page errors. All About illustrations loaded in the corrected 390px/320px captures. Fresh finish review disposition is **ship**, with no material findings after those recaptures.
+
+These checks establish bounded UI behavior and rendering, not live purchasing, stock, delivery or deployment. Receipt prices and delivery charges are illustrative; catalogue orderability remains provider-dependent. Launcher/detector automation was unavailable, so no automated certification is claimed.

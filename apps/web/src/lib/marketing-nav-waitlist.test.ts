@@ -13,7 +13,6 @@ test("public navigation retains the requested order and existing destinations", 
     "Login",
     "About",
     "Docs",
-    "GitHub",
     "Partnership",
     "Join waitlist",
   ]);

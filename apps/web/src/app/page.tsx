@@ -2,10 +2,14 @@
 import Link from "next/link";
 import Image from "next/image";
 import { MarketingShell } from "../lib/marketing-shell";
-import { MarketplaceCatalog } from "../lib/marketplace-catalog";
+import { HomeRequest } from "../lib/home-request";
+import { HomeCatalogue } from "../lib/home-catalogue";
+import { ABMark } from "../lib/brand";
+import { MessageSquareText, ListChecks, ShoppingCart } from "lucide-react";
 import { Icon } from "../lib/ui";
 import { AgentLogoCluster } from "../lib/agent-logo-cluster";
 import "./home-agent-banner.css";
+import "./home-request.css";
 
 const AGENT_CLIENTS = [
   { name: "OpenAI / ChatGPT", symbol: "openai", wordmark: "openai-text" },
@@ -20,14 +24,18 @@ export default function HomePage() {
   return (
     <MarketingShell active="home">
       <div className="minimal-home">
-        <section className="minimal-hero">
-          <h1>
+        <HomeRequest />
+        <section
+          className="minimal-hero home-marketplace-intro"
+          aria-labelledby="home-marketplace-title"
+        >
+          <h2 id="home-marketplace-title">
             Everything your
             <br />
             agents need.
             <br />
             <span>One marketplace.</span>
-          </h1>
+          </h2>
           <div className="minimal-hero-copy">
             <p>
               Find tools, software and physical goods. Let your agent compare the options and
@@ -107,9 +115,9 @@ export default function HomePage() {
           ))}
         </section>
         <section className="minimal-home-section">
-          <MarketplaceCatalog compact />
+          <HomeCatalogue />
         </section>
-        <section className="minimal-home-section minimal-how">
+        <section className="minimal-home-section home-request-journey" id="features">
           <div>
             <h2>
               From a request
@@ -123,36 +131,46 @@ export default function HomePage() {
           </div>
           <ol>
             <li>
-              <span>1</span>
+              <span className="home-journey-symbol">
+                <MessageSquareText size={22} aria-hidden="true" />
+              </span>
               <div>
-                <h3>Connect your agent</h3>
+                <h3>Start with what you need</h3>
                 <p>
-                  Create a scoped key and set an allowance. Read access and payment permissions stay
-                  explicit.
+                  A weekly shop, a tool for your project, or data for your research. Give your agent
+                  a clear request and a budget.
                 </p>
               </div>
             </li>
             <li>
-              <span>2</span>
+              <span className="home-journey-symbol">
+                <ListChecks size={22} aria-hidden="true" />
+              </span>
               <div>
                 <h3>Find the right fit</h3>
                 <p>
-                  Search by what you need. Compare price, seller information, product attributes and
-                  current availability.
+                  Compare the price, what’s included, who’s selling it and any delivery details.
+                  Your agent helps with the legwork.
                 </p>
               </div>
             </li>
             <li>
-              <span>3</span>
+              <span className="home-journey-symbol">
+                <ShoppingCart size={22} aria-hidden="true" />
+              </span>
               <div>
-                <h3>Review, purchase, track</h3>
+                <h3>You decide what happens next</h3>
                 <p>
-                  Check the quote before checkout. Follow each item through payment, delivery and
-                  purchase feedback.
+                  Review the proposed purchase and the rules you’ve set. Supported payments are
+                  recorded in your account; real-world ordering depends on the provider.
                 </p>
               </div>
             </li>
           </ol>
+          <div className="home-journey-signoff">
+            <ABMark size={22} />
+            <span>A clear request. A checked budget. A record you can inspect.</span>
+          </div>
         </section>
         <section className="minimal-home-section minimal-home-control">
           <h2>

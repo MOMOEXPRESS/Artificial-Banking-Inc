@@ -84,7 +84,6 @@ const MARKETING_LINKS = [
   { label: "Login", href: "/console", key: "console" },
   { label: "About", href: "/about", key: "about" },
   { label: "Docs", href: "/docs", key: "docs" },
-  { label: "GitHub", href: "https://github.com/MOMOEXPRESS/Artificial-Banking-Inc", key: "github" },
   { label: "Partnership", href: "/partnerships", key: "partnerships" },
   { label: "Join waitlist", href: WAITLIST_HREF, key: "waitlist" },
 ] as const;
@@ -173,8 +172,6 @@ export function MarketingNav({ active }: { active?: MarketingNavKey }) {
                 undefined
               }
               aria-current={current === item.key ? "page" : undefined}
-              target={item.key === "github" ? "_blank" : undefined}
-              rel={item.key === "github" ? "noopener noreferrer" : undefined}
               onClick={close}
             >
               {item.label}
@@ -215,7 +212,6 @@ export function MarketingFooter() {
             links={[
               ["About", "/about"],
               ["Docs", "/docs"],
-              ["GitHub", "https://github.com/MOMOEXPRESS/Artificial-Banking-Inc"],
             ]}
           />
           <FooterCol
