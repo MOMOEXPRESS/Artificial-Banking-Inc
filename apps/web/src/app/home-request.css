@@ -637,12 +637,39 @@
   height: 78px;
   transform: translateX(0);
 }
+.home-slip-pet {
+  display: block;
+  width: 72px;
+  height: 78px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 180ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.home-slip-pet:focus-visible {
+  outline: 2px solid #246bc4;
+  outline-offset: 3px;
+}
+.home-slip-pet:not(:disabled):is(:hover, :focus-visible) {
+  transform: translateY(-3px) rotate(-5deg);
+}
+.home-slip-pet:not(:disabled):active {
+  transform: translateY(-1px) scale(0.97);
+}
+.home-slip-pet:disabled {
+  cursor: default;
+}
 .home-slip-pet-sprite {
   display: block;
   width: 72px;
   height: 78px;
-  background: url("/agents/companion-idle.webp") 0 0 / 576px 78px no-repeat;
-  animation: home-pet-idle 4.8s steps(8) infinite;
+  background: url("/agents/companion-idle-six.webp") 0 0 / 432px 78px no-repeat;
+  animation: home-pet-idle 4.8s steps(6, jump-none) infinite;
   animation-play-state: paused;
 }
 .home-motion-active .home-slip-pet-sprite {
@@ -650,7 +677,8 @@
 }
 .home-payment-paying .home-slip-pet-sprite {
   background-image: url("/agents/companion-walk.webp");
-  animation: home-pet-idle 0.72s steps(8) infinite;
+  background-size: 576px 78px;
+  animation: home-pet-walk 0.72s steps(8, jump-none) infinite;
 }
 .home-payment-paying .home-slip-pet-carrier {
   animation: home-pet-carry 4.2s cubic-bezier(0.45, 0, 0.2, 1) both;
@@ -674,8 +702,12 @@
   transform: translate(calc(100% - 76px), 43px) rotate(1.3deg);
 }
 .home-payment-paid .home-slip-pet-sprite {
-  background-image: url("/agents/companion-cheer.webp");
-  animation: home-pet-celebrate 1.05s steps(7) forwards;
+  background-image: url("/agents/companion-cheer-six.webp");
+  animation: home-pet-idle 1.05s steps(6, jump-none) forwards;
+}
+.home-slip-pet:not(:disabled):is(:hover, :focus-visible, :active) .home-slip-pet-sprite {
+  background-image: url("/agents/companion-cheer-six.webp");
+  animation: home-pet-greet 900ms steps(6, jump-none) infinite;
 }
 .home-slip-paid-stamp {
   position: absolute;
@@ -719,10 +751,15 @@
 }
 @keyframes home-pet-idle {
   to {
-    background-position: -576px 0;
+    background-position: -360px 0;
   }
 }
-@keyframes home-pet-celebrate {
+@keyframes home-pet-greet {
+  to {
+    background-position: -360px 0;
+  }
+}
+@keyframes home-pet-walk {
   to {
     background-position: -504px 0;
   }
@@ -797,7 +834,15 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .home-request .home-slip-pet:not(:disabled):is(:hover, :focus-visible, :active),
+  .home-request .home-slip-pet {
+    transition: none;
+    transform: none;
+  }
   .home-request .home-slip-pet-sprite,
+  .home-request
+    .home-slip-pet:not(:disabled):is(:hover, :focus-visible, :active)
+    .home-slip-pet-sprite,
   .home-request .home-slip-pet-carrier,
   .home-request .home-slip-stub,
   .home-request .home-slip-paper::after,

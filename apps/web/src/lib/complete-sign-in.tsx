@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ShieldCheck, ArrowRight } from "lucide-react";
 import { browserApiBase } from "./browser-api";
@@ -12,10 +12,12 @@ export function CompleteSignIn({ destination }: { destination: "console" | "sell
   const [terms, setTerms] = useState(false),
     [link, setLink] = useState(false),
     [needsLink, setNeedsLink] = useState(false),
+    [needsTerms, setNeedsTerms] = useState(false),
     [seller, setSeller] = useState(destination === "seller"),
-    [busy, setBusy] = useState(false),
+    [busy, setBusy] = useState(true),
     [error, setError] = useState("");
-  async function finish() {
+  const attempted = useRef(false);
+  const finish = useCallback(async () => {
     setBusy(true);
     setError("");
     try {
@@ -33,6 +35,10 @@ export function CompleteSignIn({ destination }: { destination: "console" | "sell
       });
       const data = await r.json();
       if (!r.ok) {
+        if (data.error?.code === "TERMS_REQUIRED") {
+          setNeedsTerms(true);
+          return;
+        }
         if (data.error?.code === "ACCOUNT_LINK_REQUIRED") setNeedsLink(true);
         throw Error(
           data.error?.message ?? "Sign-in could not finish. Restart sign-in and try again.",
@@ -89,7 +95,12 @@ export function CompleteSignIn({ destination }: { destination: "console" | "sell
     } finally {
       setBusy(false);
     }
-  }
+  }, [terms, link, seller]);
+  useEffect(() => {
+    if (attempted.current) return;
+    attempted.current = true;
+    void finish();
+  }, [finish]);
   return (
     <main className="abi-identity-complete">
       <Link href="/" className="abi-identity-brand">
@@ -97,10 +108,11 @@ export function CompleteSignIn({ destination }: { destination: "console" | "sell
       </Link>
       <section>
         <ShieldCheck size={28} />
-        <h1>Finish signing in</h1>
+        <h1>{busy ? "Signing you in…" : needsTerms ? "Welcome to ABI" : "Finish signing in"}</h1>
         <p>
-          Your Google or GitHub identity is verified before ABI gives access to a workspace.
-          Existing wallets stay with their account.
+          {needsTerms
+            ? "Accept the terms to create your account and get started."
+            : "Connecting you to your account and workspaces."}
         </p>
         {needsLink && (
           <div className="abi-identity-link">
@@ -114,13 +126,15 @@ export function CompleteSignIn({ destination }: { destination: "console" | "sell
             </label>
           </div>
         )}
-        <label className="abi-identity-check">
-          <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
-          <span>
-            I accept the <Link href="/terms">Terms</Link> and{" "}
-            <Link href="/privacy">Privacy Notice</Link> when creating a new account.
-          </span>
-        </label>
+        {needsTerms && (
+          <label className="abi-identity-check">
+            <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
+            <span>
+              I accept the <Link href="/terms">Terms</Link> and{" "}
+              <Link href="/privacy">Privacy Notice</Link>.
+            </span>
+          </label>
+        )}
         {destination === "seller" && (
           <label className="abi-identity-check">
             <input type="checkbox" checked={seller} onChange={(e) => setSeller(e.target.checked)} />
@@ -128,7 +142,10 @@ export function CompleteSignIn({ destination }: { destination: "console" | "sell
           </label>
         )}
         {error && <p role="alert">{error}</p>}
-        <button onClick={() => void finish()} disabled={busy || (needsLink && !link)}>
+        <button
+          onClick={() => void finish()}
+          disabled={busy || (needsLink && !link) || (needsTerms && !terms)}
+        >
           {busy ? "Connecting…" : "Continue to ABI"}
           <ArrowRight size={17} />
         </button>

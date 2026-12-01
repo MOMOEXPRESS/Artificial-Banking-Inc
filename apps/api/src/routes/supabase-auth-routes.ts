@@ -36,9 +36,18 @@ export function registerSupabaseAuth(app: express.Express, fetcher: typeof fetch
       if (!linked) {
         const found = store.findUserCredentialsByEmail(identity.email);
         if (found) {
+          // Both emails must be verified: the provider address comes from Auth's
+          // server-verified user, never editable metadata or the request body.
+          // Supabase combines same-email Google/GitHub identities under one subject.
+          if (found.disabled || !found.user.emailVerifiedAt)
+            throw new IdentityError(401, "UNAUTHORIZED", "The ABI account is unavailable.");
+          const verifiedOAuth = identity.amr.some((method) => method.method === "oauth");
           const sessionCookie = parseCookies(req)[SESSION_COOKIE];
           const current = sessionCookie ? store.getUserBySessionToken(sessionCookie) : undefined;
-          if (!body.linkExisting || !current || current.user.id !== found.user.id)
+          if (
+            !verifiedOAuth &&
+            (!body.linkExisting || !current || current.user.id !== found.user.id)
+          )
             return res.status(409).json({
               error: {
                 code: "ACCOUNT_LINK_REQUIRED",
@@ -46,8 +55,11 @@ export function registerSupabaseAuth(app: express.Express, fetcher: typeof fetch
                   "Sign in to your existing ABI account in another tab, then explicitly link this sign-in. Your wallets stay with that account.",
               },
             });
-          const csrf = csrfProblem(req);
-          if (csrf) return res.status(403).json({ error: { code: "CSRF_FAILED", message: csrf } });
+          if (!verifiedOAuth) {
+            const csrf = csrfProblem(req);
+            if (csrf)
+              return res.status(403).json({ error: { code: "CSRF_FAILED", message: csrf } });
+          }
           if (
             commerceDatabase()
               .prepare("SELECT 1 FROM abi_external_identities WHERE user_id=?")

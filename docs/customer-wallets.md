@@ -4,7 +4,7 @@ ABI prepares one distinct user-owned Privy EVM wallet per workspace. This is a m
 
 ## Account and workspace lifecycle
 
-Google/GitHub sign-in verifies the Supabase subject and binds it to the ABI user. Matching email alone cannot claim an existing account. Account completion and workspace creation persist a pending customer-wallet record without waiting for Privy. Opening Overview or Wallet attempts provisioning after authentication; provider outages leave the account and workspace usable, with a visible retry in Wallet. A local password-only account must first explicitly link its Google/GitHub identity.
+Google/GitHub sign-in verifies the Supabase subject and binds it to the ABI user. Matching email alone cannot claim an existing account. Account completion and workspace creation persist a pending customer-wallet record without waiting for Privy. Opening Overview or Wallet attempts provisioning after authentication; provider outages leave the account and workspace usable, with a visible retry in Wallet. A verified local password account is bound automatically on first server-verified, same-email Google/GitHub sign-in; the existing account and its wallets are reused. Unverified or disabled accounts and conflicting subject bindings are rejected. Non-OAuth linking still needs an authenticated ABI session and CSRF proof.
 
 A non-revoked human workspace owner is required. Guardian keys and agent API keys cannot provision a customer wallet. Each workspace records an immutable owning ABI user, Supabase subject and Privy app hash. Other owners cannot silently take it over; shared custody and ownership transfer require a separate explicit flow.
 

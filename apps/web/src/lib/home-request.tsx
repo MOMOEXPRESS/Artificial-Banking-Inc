@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 import Link from "next/link";
 import { ArrowUpRight, Check, Minus, Plus, ShieldCheck, ShoppingCart } from "lucide-react";
 import { ABMark } from "./brand";
@@ -55,6 +56,10 @@ const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 /** A local, explicitly illustrative walkthrough. It never creates an order or touches a wallet. */
 export function HomeRequest() {
+  // Keep the first greeting/walk from flashing while its sprite sheet loads.
+  preload("/agents/companion-idle-six.webp", { as: "image" });
+  preload("/agents/companion-walk.webp", { as: "image" });
+  preload("/agents/companion-cheer-six.webp", { as: "image" });
   const [selected, setSelected] = useState("pantry");
   const [request, setRequest] = useState(EXAMPLES.pantry.request);
   const [items, setItems] = useState<Item[]>(() => EXAMPLES.pantry.items.map((i) => ({ ...i })));
@@ -248,9 +253,16 @@ export function HomeRequest() {
             </div>
           </div>
           <div className="home-slip-tear-region">
-            <div className="home-slip-pet-runway" aria-hidden="true">
+            <div className="home-slip-pet-runway">
               <div className="home-slip-pet-carrier">
-                <span className="home-slip-pet-sprite" />
+                <button
+                  type="button"
+                  className="home-slip-pet"
+                  aria-label="Say hello to your agent"
+                  disabled={stage === "paying"}
+                >
+                  <span className="home-slip-pet-sprite" aria-hidden="true" />
+                </button>
               </div>
             </div>
             <div className="home-slip-stub">
