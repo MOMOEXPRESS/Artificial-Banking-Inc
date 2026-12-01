@@ -15,7 +15,7 @@ Ordinary refinement of the existing ABI visual world. Preserve self-hosted Inter
 - Crypto deposits: keep current verified asset/network/address behavior and local QR rendering. Place compact Refresh and explorer actions together beneath the QR, with clearance from the assistant. Preserve address-copy access and explicit loading/unavailable states.
 - Allocation: label source and destination as From and To, using the existing accessible custom selectors and reviewed internal-transfer flow.
 - Transactions: continuous, readable ledger rows retain clear descriptions, dates, status and amounts at desktop and narrow widths.
-- Reports: an owner-only account destination with Overview, Vendors, Transactions and Invoices views. Reuse the ABI header, floating dock, blue actions and warm neutral task surfaces. The Reports title has no added eyebrow. On mobile, vendor destinations, payment counts and amounts occupy separate positions; counts include an explicit payment/payments label.
+- Reports: an owner-only account destination with Overview, Vendors, Transactions and Invoices views. Reuse the ABI header, floating dock, blue actions and warm neutral task surfaces. The Reports title has no added eyebrow. On mobile, vendor destinations, payment counts and amounts occupy separate positions; counts include an explicit payment/payments label. `FinancialReports` is keyed by `session.orgId`, resetting loaded records and local tab state when the account tenant changes; the narrow source recheck confirmed this lifecycle correction, with typecheck and production rebuild passing per the implementation handoff.
 
 ## Financial mechanisms and limits
 

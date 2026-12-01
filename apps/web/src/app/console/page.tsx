@@ -1766,6 +1766,7 @@ export default function Console() {
                 {view === "work" && <WorkView runs={runs} busy={busy} act={act} gFetch={gFetch} />}
                 {view === "insights" && tabHint !== "trail" && (
                   <FinancialReports
+                    key={session.orgId}
                     gFetch={gFetch}
                     workspaces={workspaceState.items}
                     owner={(org?.actor?.role ?? "owner") === "owner"}
