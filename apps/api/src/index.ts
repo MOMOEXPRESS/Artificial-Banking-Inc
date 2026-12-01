@@ -110,6 +110,7 @@ import { currentUser, registerAuthRoutes } from "./routes/auth-routes.js";
 import { registerMfaRoutes, stepUpThresholdMicro } from "./routes/mfa-routes.js";
 import { registerAgentRoutes } from "./routes/agent-routes.js";
 import { registerNotificationRoutes } from "./routes/notification-routes.js";
+import { registerVoiceRoutes, voiceAvailable } from "./routes/voice-routes.js";
 import { registerWaitlistRoutes } from "./waitlist.js";
 import { registerComplianceRoutes } from "./compliance-routes.js";
 import { registerListingsRoutes } from "./listings-routes.js";
@@ -965,6 +966,7 @@ app.get(
 
 registerAgentRoutes(app, { guardianRoute });
 registerNotificationRoutes(app, { guardianRoute });
+registerVoiceRoutes(app, { guardianRoute, overLimit });
 registerWaitlistRoutes(app, { guardianRoute });
 registerComplianceRoutes(app, { guardianRoute });
 registerListingsRoutes(app, { guardianRoute });
@@ -2148,6 +2150,7 @@ app.get(
       messages: store.listChatMessages(org.id),
       assistant: {
         modelEnabled: process.env.ABI_CHAT_AGENT !== "0" && Boolean(resolveAiEgress(org.id)),
+        voiceEnabled: voiceAvailable(org.id),
         ...aiSettingsView(org.id),
       },
     });
@@ -2307,11 +2310,9 @@ app.post(
       .parse(req.body);
     const invoiceAmount = parseUsdcToMicro(body.amountUsdc);
     if (invoiceAmount <= 0n)
-      return res
-        .status(400)
-        .json({
-          error: { code: "INVALID_AMOUNT", message: "Invoice amount must be greater than zero." },
-        });
+      return res.status(400).json({
+        error: { code: "INVALID_AMOUNT", message: "Invoice amount must be greater than zero." },
+      });
     const invoice = store.createInvoice({
       id: id("inv"),
       orgId: org.id,

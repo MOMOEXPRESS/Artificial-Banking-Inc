@@ -166,7 +166,7 @@ export function MinimalOverview({
           Purchases <Icon name="arrowRight" size={16} />
         </button>
         <button onClick={() => onNavigate("chat")}>
-          Assistant <Icon name="arrowRight" size={16} />
+          Ask ABI <Icon name="arrowRight" size={16} />
         </button>
       </div>
     </section>
@@ -338,7 +338,7 @@ export function MinimalConnect({
               request a purchase within the owner’s limits. Confirm the existing order before
               retrying an uncertain payment.
             </p>
-            <button onClick={() => onNavigate("chat")}>Open Assistant</button>
+            <button onClick={() => onNavigate("chat")}>Open Ask ABI</button>
           </section>
         </>
       ) : (

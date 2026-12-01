@@ -61,7 +61,18 @@ const nextConfig = {
         ].join("; "),
       },
     ];
-    return [{ source: "/:path*", headers: security }];
+    return [
+      { source: "/:path*", headers: security },
+      {
+        source: "/console",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(self), geolocation=(), payment=()",
+          },
+        ],
+      },
+    ];
   },
 };
 

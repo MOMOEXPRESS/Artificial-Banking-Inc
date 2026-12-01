@@ -1,0 +1,446 @@
+/* Approved centered dock and compact voice controls. Inter, silver glass, blue/white. */
+.studio-console .studio-shell-header {
+  justify-content: flex-end;
+  background: transparent;
+  border: 0;
+}
+.studio-console .studio-shell-header .topbar {
+  height: 64px;
+  min-height: 64px;
+  justify-content: flex-end;
+  background: transparent;
+  border: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 10px 24px;
+  gap: 12px;
+}
+.studio-console .studio-shell-header .topbar > button {
+  display: inline-flex !important;
+}
+.studio-console .studio-shell-header .topbar .user-chip {
+  position: static;
+}
+.studio-console .topbar .user-chip {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 50%;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 3px;
+}
+.studio-console .topbar .avatar {
+  border-radius: 50%;
+  overflow: hidden;
+}
+.studio-console .topbar .avatar img {
+  border-radius: inherit;
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+.studio-console .minimal-dock {
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 7px 10px;
+  gap: 4px;
+  border: 0;
+  border-radius: 40px;
+  background: linear-gradient(120deg, #ffffff35, #ffffff0f 55%, #cbdced14);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  box-shadow:
+    inset 0 1px 0 #fffffff0,
+    inset 0 -1px 0 #fff8,
+    0 12px 25px -14px #41566b66;
+}
+.studio-console .minimal-dock button {
+  flex: none;
+  min-width: 60px;
+  min-height: 54px;
+  padding: 7px 8px;
+  border-radius: 18px;
+  font-size: 11px;
+  color: #424d58;
+  transition:
+    background 160ms ease-out,
+    transform 140ms ease-out;
+}
+.studio-console .minimal-dock button:hover {
+  background: #ffffff80;
+}
+.studio-console .minimal-dock button:active {
+  transform: scale(0.97);
+}
+.studio-console .minimal-dock button[aria-current] {
+  background: #ffffff91;
+  color: #225b92;
+}
+.abi-voice-orb {
+  display: block;
+  flex: none;
+  position: relative;
+  overflow: hidden;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(155deg, #709cf1, #b3d3ff 35%, #f2f7ff 59%, #c2d7fb);
+  box-shadow: inset 0 1px 3px #ffffff80;
+  isolation: isolate;
+}
+.abi-voice-orb > span {
+  position: absolute;
+  inset: -25%;
+  border-radius: 44%;
+  pointer-events: none;
+}
+.abi-voice-orb > span:first-child {
+  background:
+    radial-gradient(ellipse at 38% 42%, #fff, #fff9 23%, transparent 58%),
+    radial-gradient(ellipse at 60% 83%, #7baaf6, #bcd9ff 28%, transparent 64%);
+  filter: blur(5px);
+  animation: abi-orb-cloud 9s ease-in-out infinite alternate;
+}
+.abi-voice-orb > span:last-child {
+  background: radial-gradient(ellipse at 75% 33%, #f4f9ffdb, transparent 55%);
+  filter: blur(4px);
+  animation: abi-orb-breathe 6s ease-in-out infinite alternate;
+}
+.studio-console .minimal-dock .abi-dock-orb {
+  min-width: 66px;
+  min-height: 66px;
+  padding: 5px;
+  margin: 0 6px;
+  border-radius: 50%;
+  background: #ffffff22;
+  box-shadow:
+    inset 0 1px #fff,
+    0 8px 20px -12px #245a9a91;
+}
+.studio-console .minimal-dock .abi-dock-orb:hover {
+  transform: translateY(-2px) scale(1.035);
+}
+.studio-console .minimal-dock .abi-dock-more {
+  display: none;
+}
+.abi-dock-menu {
+  z-index: 110;
+  min-width: 150px;
+  background: #f9fafbf2;
+  backdrop-filter: blur(24px);
+}
+.abi-conversation-page .minimal-dock {
+  display: none;
+}
+.studio-console.abi-conversation-page .scroll {
+  padding: 4px 20px 20px;
+}
+.abi-conversation-page .abi-chat {
+  max-width: 1000px;
+}
+.abi-conversation-page .abi-chat-header {
+  border: 0;
+  padding: 10px 16px 18px;
+  margin: 0;
+}
+.abi-chat-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  color: #526574;
+  font-size: 12px !important;
+  min-height: 40px;
+}
+.abi-conversation-page .abi-chat-header > div {
+  text-align: center;
+}
+.abi-conversation-page .abi-chat-header h2 {
+  font-size: 20px;
+}
+.abi-conversation-page .abi-chat-header > div > span {
+  font-size: 11px;
+}
+.abi-conversation-page .abi-chat-footer {
+  background: transparent;
+  border: 0;
+  padding: 12px 20px 12px;
+}
+.abi-conversation-page .abi-chat-welcome {
+  max-width: 520px;
+}
+.abi-conversation-page .abi-chat-welcome h3 {
+  max-width: none;
+  font-size: clamp(24px, 3vw, 32px);
+}
+.abi-conversation-page .abi-chat-welcome > p {
+  max-width: 46ch;
+  font-size: 14px;
+}
+.abi-conversation-page .abi-chat-starters {
+  margin-top: 24px;
+  gap: 6px;
+}
+.abi-conversation-page .abi-chat-starters button {
+  border: 0;
+  background: transparent;
+  padding: 9px 14px;
+  min-height: 40px;
+  font-size: 12px;
+  justify-content: center;
+  color: #4b647a;
+}
+.abi-conversation-page .abi-chat-starters button:hover {
+  background: #edf3f880;
+}
+.abi-conversation-page .abi-chat-starters button svg:last-child {
+  margin-left: 0;
+}
+.abi-voice-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  --abi-voice-energy: 0;
+}
+.abi-chat .abi-voice-keyboard,
+.abi-voice-pill {
+  background: linear-gradient(120deg, #ffffff35, #ffffff0f 60%, #d2e2f016);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow:
+    inset 0 1px 1px #fff,
+    0 6px 20px -14px #34516e80,
+    inset 0 0 0 1px #ccd6e280;
+}
+.abi-chat .abi-voice-keyboard {
+  border: 0;
+  border-radius: 50%;
+  width: 62px;
+  height: 62px;
+  padding: 0;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #415362;
+  transition:
+    background 160ms,
+    transform 160ms;
+}
+.abi-chat .abi-voice-keyboard:hover,
+.abi-chat .abi-voice-keyboard[aria-expanded="true"] {
+  background: #eaf2fb80;
+  color: #225f9f;
+}
+.abi-chat .abi-voice-keyboard:active {
+  transform: scale(0.97);
+}
+.abi-voice-pill {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  height: 62px;
+  border-radius: 40px;
+}
+.abi-chat .abi-voice-pill > button {
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  width: 46px;
+  color: #415362;
+  border-radius: 50%;
+  padding: 0;
+  flex: none;
+}
+.abi-chat .abi-voice-pill > button:hover {
+  background: #e8f1fa80;
+}
+.abi-voice-divider {
+  height: 31px;
+  width: 1px;
+  background: #ccd6e3aa;
+  margin: 0 6px;
+}
+.abi-chat .abi-voice-pill .abi-voice-orb-button {
+  width: 52px;
+  height: 52px;
+}
+.abi-voice-pill .abi-voice-orb {
+  width: 48px;
+  height: 48px;
+  transition: transform 100ms linear;
+  transform: scale(calc(1 + var(--abi-voice-energy) * 0.1));
+}
+.abi-voice-controls[data-phase="speaking"] .abi-voice-orb > span:first-child {
+  animation-duration: 2.4s;
+}
+.abi-voice-controls[data-phase="connecting"] .abi-voice-orb {
+  opacity: 0.7;
+}
+.abi-voice-status {
+  text-align: center;
+  font-size: 11px;
+  color: #606e79;
+  margin: 14px 0 12px;
+  min-height: 17px;
+}
+.abi-voice-transcript {
+  font-size: 16px;
+  color: #435b70;
+  margin: 16px 0;
+}
+.abi-chat-typing {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 150ms ease-out;
+  max-width: 620px;
+  margin: 0 auto;
+}
+.abi-chat-typing.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.abi-chat-typing > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.abi-chat-typing .abi-chat-composer {
+  margin: 4px 3px;
+  border-radius: 16px;
+}
+.abi-chat .abi-chat-footnote {
+  font-size: 11px;
+}
+@keyframes abi-orb-cloud {
+  from {
+    transform: translate(-5%, 8%) rotate(-18deg) scale(0.96);
+  }
+  to {
+    transform: translate(6%, -5%) rotate(28deg) scale(1.12);
+  }
+}
+@keyframes abi-orb-breathe {
+  from {
+    transform: translate(4%, -6%) scale(0.91);
+    opacity: 0.5;
+  }
+  to {
+    transform: translate(-6%, 8%) scale(1.12);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .abi-conversation-page .abi-chat {
+    animation: abi-conversation-enter 440ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@keyframes abi-conversation-enter {
+  from {
+    clip-path: circle(0 at 50% 100%);
+    opacity: 0.75;
+  }
+  to {
+    clip-path: circle(200% at 50% 100%);
+    opacity: 1;
+  }
+}
+@media (max-width: 650px) {
+  .studio-console .minimal-dock .abi-dock-secondary {
+    display: none;
+  }
+  .studio-console .minimal-dock .abi-dock-more {
+    display: flex;
+  }
+  .studio-console .minimal-dock {
+    width: max-content;
+    max-width: calc(100vw - 20px);
+    padding: 6px;
+    gap: 1px;
+  }
+  .studio-console .minimal-dock button {
+    min-width: 44px;
+    min-height: 52px;
+    font-size: 11px;
+    padding: 6px 4px;
+  }
+  .studio-console .minimal-dock .abi-dock-orb {
+    min-width: 60px;
+    min-height: 60px;
+    margin: 0 4px;
+    padding: 4px;
+  }
+  .abi-dock-orb .abi-voice-orb {
+    width: 52px;
+    height: 52px;
+  }
+  .studio-console .studio-shell-header .topbar {
+    padding: 8px 16px;
+  }
+  .studio-console.abi-conversation-page .scroll {
+    padding: 4px 8px 8px;
+  }
+  .abi-chat-header > div > span {
+    max-width: 38vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .abi-chat .abi-voice-keyboard {
+    width: 54px;
+    height: 54px;
+  }
+  .abi-voice-controls {
+    gap: 10px;
+  }
+  .abi-voice-pill {
+    height: 58px;
+    padding: 3px 6px;
+  }
+  .abi-chat .abi-voice-pill > button {
+    width: 43px;
+  }
+  .abi-chat .abi-voice-pill .abi-voice-orb-button {
+    width: 50px;
+    height: 50px;
+  }
+  .abi-voice-pill .abi-voice-orb {
+    width: 46px;
+    height: 46px;
+  }
+  .abi-voice-divider {
+    margin: 0 5px;
+  }
+  .abi-conversation-page .abi-chat-footer {
+    padding-inline: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .abi-voice-orb > span {
+    animation: none;
+  }
+  .abi-voice-orb,
+  .abi-chat-typing,
+  .abi-voice-keyboard,
+  .studio-console .minimal-dock button {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .studio-console .minimal-dock,
+  .abi-chat .abi-voice-keyboard,
+  .abi-voice-pill {
+    background: #f8f8f6;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

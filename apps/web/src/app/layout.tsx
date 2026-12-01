@@ -31,6 +31,7 @@ import "./deposit-settings.css";
 import "../lib/account-settings.css";
 import "./login-console-theme.css";
 import "./console-refinement.css";
+import "./abi-voice.css";
 
 // Self-hosted Inter (SIL OFL; fonts/OFL-Inter.txt) matches the supplied reference.
 const interSans = localFont({

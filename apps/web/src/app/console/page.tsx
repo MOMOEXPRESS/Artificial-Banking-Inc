@@ -27,7 +27,6 @@ import { WorkspaceGovernance } from "../../lib/workspace-governance";
 import { FinancialActivity } from "../../lib/financial-activity";
 import { StudioNav } from "../../lib/studio-nav";
 import { MarketplaceBuyer } from "../../lib/marketplace-buyer";
-import { AssistantDock } from "../../lib/assistant-dock";
 import { ChatView, type ChatDraft } from "../../lib/chat-view";
 import { PolicyView, type Policy } from "../../lib/policy-view";
 import { SettingsView } from "../../lib/settings-view";
@@ -82,8 +81,8 @@ import {
   type Session,
   type Setup,
   type View,
-  type Webhook,
   type Alert as ConsoleAlert,
+  type Webhook,
 } from "../../lib/console-types";
 import { emptyMissionState, type MissionState } from "../../lib/playground-view";
 import { Login } from "../../lib/login-view";
@@ -97,7 +96,6 @@ import {
   freshSince,
   maxId,
   parseFeed,
-  resolvedApprovalAlerts,
   toastFor,
   type NotificationFeed,
 } from "../../lib/notifications-feed";
@@ -109,7 +107,7 @@ const SELLER = sellerUrl() ?? "";
 
 const NAV: { key: View; label: string; icon: string; group: string }[] = [
   { key: "marketplace", label: "Marketplace", icon: "search", group: "Home" },
-  { key: "chat", label: "Assistant", icon: "spark", group: "Home" },
+  { key: "chat", label: "Ask ABI", icon: "spark", group: "Home" },
   { key: "overview", label: "Overview", icon: "home", group: "Home" },
   { key: "insights", label: "Reports", icon: "chart", group: "Money" },
   { key: "treasury", label: "Wallet", icon: "wallet", group: "Money" },
@@ -229,7 +227,7 @@ const VIEW_META: Partial<Record<View, { eyebrow: string; description: string; ic
     icon: "gear",
   },
   chat: {
-    eyebrow: "Assistant",
+    eyebrow: "Ask ABI",
     description:
       "Investigate activity, policy, and risk with an assistant that cannot move money on its own.",
     icon: "spark",
@@ -319,28 +317,6 @@ function writeConsoleQuery(view: View, tab: string | null) {
   window.history.replaceState(null, "", next);
 }
 
-function navGroupOf(view: View): string {
-  if (view === "settings") return "Organization";
-  if (view === "webhooks" || view === "playground") return "Developers";
-  if (view === "approvals") return "Controls";
-  if (view === "invoices" || view === "escrows" || view === "activity") return "Money";
-  if (view === "chat") return "Assistant";
-  return NAV.find((n) => n.key === view)?.group ?? "Console";
-}
-
-function viewLabelOf(view: View): string {
-  if (view === "connect") return "Connect";
-  if (view === "billing") return "Billing";
-  if (view === "settings") return "Settings";
-  if (view === "waitlist") return "Waitlist";
-  if (view === "approvals") return "Approvals";
-  if (view === "activity") return "Transactions";
-  if (view === "webhooks") return "Webhooks";
-  if (view === "invoices") return "Transactions · Invoices";
-  if (view === "escrows") return "Transactions · Escrows";
-  return NAV.find((n) => n.key === view)?.label ?? view;
-}
-
 /* ===================================================================== page */
 
 function tabStorage(): Storage | null {
@@ -383,10 +359,9 @@ export default function Console() {
   }>(() => ({ failures: 0, startedAt: Date.now(), last: [] }));
   const [orgRetrying, setOrgRetrying] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [connected, setConnected] = useState(true);
+  const [_connected, setConnected] = useState(true);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [dismissedAlerts, setDismissedAlerts] = useState<Set<string>>(() => new Set());
-  /** Notification history (GET /v1/guardian/notifications) — below the live alerts. */
+  /** Notification history (GET /v1/guardian/notifications) for sign-ins, security and payment activity. */
   const [feed, setFeed] = useState<NotificationFeed>(EMPTY_FEED);
   /** Highest notification id already seen; null until the first load. */
   const lastNotifId = useRef<number | null>(null);
@@ -398,7 +373,7 @@ export default function Console() {
     key: number;
   } | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [navContext, setNavContext] = useState<string | null>(null);
+  const [_navContext, setNavContext] = useState<string | null>(null);
   const [railOpen, setRailOpen] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [folderOpen, setFolderOpen] = useState<Record<string, boolean>>({
@@ -919,80 +894,6 @@ export default function Console() {
     [org],
   );
 
-  /* ---- alerts: the system telling you what needs you, and where ---- */
-  const alerts = useMemo<ConsoleAlert[]>(() => {
-    const out: ConsoleAlert[] = [];
-    for (const a of pending) {
-      out.push({
-        id: `apr_${a.id}`,
-        kind: "approval",
-        tone: "warn",
-        title: `${agentName(a.agentId)} needs ${fmtUsd(a.amountUsdc)} approved`,
-        body: `${a.destination} · ${a.reasons[0] ?? "awaiting your decision"} · expires ${relTime(a.expiresAt)}`,
-        goto: "approvals",
-      });
-    }
-    for (const e of escrows.filter((x) => x.state === "locked")) {
-      const mins = (new Date(e.timeoutAt).getTime() - Date.now()) / 60000;
-      if (mins < 10) {
-        out.push({
-          id: `esc_${e.id}`,
-          kind: "escrow",
-          tone: "info",
-          title: `Escrow ${fmtUsd(e.amountUsdc)} auto-refunds ${relTime(e.timeoutAt)}`,
-          body: `${agentName(e.payerAgentId)} → ${agentName(e.payeeAgentId)} · release it if the work landed`,
-          goto: "payments",
-        });
-      }
-    }
-    // A pending approval that resolves while you watch turns into its outcome
-    // here instead of silently vanishing from the list.
-    for (const r of resolvedApprovalAlerts(approvals, seenApprovals.current)) {
-      out.push({ ...r, kind: "approval", goto: "approvals" });
-    }
-    const failed = deliveries.filter((d) => d.status === "failed");
-    if (failed.length) {
-      out.push({
-        id: "wh_failed",
-        kind: "webhook",
-        tone: "bad",
-        title: `${failed.length} webhook ${failed.length === 1 ? "delivery" : "deliveries"} failed`,
-        body: failed[0].lastError?.slice(0, 90) ?? "Endpoint unreachable after 3 attempts",
-        goto: "webhooks",
-      });
-    }
-    if (recon && !recon.ok) {
-      out.push({
-        id: "drift",
-        kind: "drift",
-        tone: "bad",
-        title: "Ledger drift detected",
-        body: `${recon.drift.length} account(s) disagree with the journal replay — investigate now`,
-        goto: "ledger",
-      });
-    }
-    const broke = (org?.agents ?? []).filter((ag) => {
-      const bal = org?.balances.find((b) => b.kind === "agent_available" && b.agentId === ag.id);
-      return Number(ag.availableUsdc ?? bal?.usdc ?? 0) <= 0 && ag.status === "active";
-    });
-    if (broke.length) {
-      out.push({
-        id: "fund",
-        kind: "fund",
-        tone: "info",
-        title: `${broke.length} agent${broke.length > 1 ? "s have" : " has"} no funds`,
-        body: `${broke.map((b) => b.name).join(", ")} can't pay — allocate funds to their allowance in Wallet`,
-        goto: "treasury",
-      });
-    }
-    return out;
-  }, [pending, approvals, escrows, deliveries, recon, org, agentName]);
-
-  const visibleAlerts = useMemo(
-    () => alerts.filter((a) => !dismissedAlerts.has(a.id)),
-    [alerts, dismissedAlerts],
-  );
-
   /* ---- autonomous handoff: new approval → alert + optional auto-jump ---- */
   useEffect(() => {
     if (loading) return;
@@ -1109,8 +1010,6 @@ export default function Console() {
 
   const readOnly = ["viewer", "member"].includes(org?.actor?.role ?? "");
   const shared = { busy, act, gFetch, agentName, org, setToast, setView, readOnly };
-  const viewLabel = viewLabelOf(view);
-  const groupLabel = navGroupOf(view);
   const viewMeta = VIEW_META[view];
   const railActive =
     view === "approvals" || view === "activity" || view === "webhooks" ? view : canonicalView(view);
@@ -1118,7 +1017,7 @@ export default function Console() {
   return (
     <TooltipProvider delayDuration={250}>
       <div
-        className={`app studio-console ${railOpen ? "rail-open" : ""} ${railCollapsed ? "nav-collapsed" : ""}`}
+        className={`app studio-console ${view === "chat" ? "abi-conversation-page" : ""} ${railOpen ? "rail-open" : ""} ${railCollapsed ? "nav-collapsed" : ""}`}
       >
         <button
           type="button"
@@ -1236,45 +1135,7 @@ export default function Console() {
           <div className="studio-shell-header">
             <StudioNav active={view} onNavigate={(v, t) => setView(v as View, t)} />
             <header className="topbar">
-              <div className="topbar-title-block">
-                <nav className="crumb" aria-label="Breadcrumb">
-                  <span className="crumb-group">{groupLabel}</span>
-                  <span className="crumb-sep" aria-hidden>
-                    /
-                  </span>
-                  <span className="crumb-current">{viewLabel}</span>
-                  {navContext ? (
-                    <>
-                      <span className="crumb-sep" aria-hidden>
-                        /
-                      </span>
-                      <span className="crumb-drill">{navContext}</span>
-                    </>
-                  ) : null}
-                </nav>
-                <h1>{viewLabel}</h1>
-              </div>
               <div className="spacer" />
-              <button
-                type="button"
-                className="environment-chip live"
-                onClick={() => setView("settings")}
-                aria-label="Open environment settings"
-              >
-                <i />
-                <span>{org?.network?.testnet === false ? "Live" : "Live · testnet"}</span>
-                <Icon name="arrowRight" size={12} />
-              </button>
-              <button
-                type="button"
-                className="search search-btn"
-                onClick={() => setPaletteOpen(true)}
-                aria-label="Open command palette"
-              >
-                <Icon name="search" />
-                <span className="search-placeholder">Command palette…</span>
-                <kbd className="search-kbd">⌘K</kbd>
-              </button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button type="button" className="user-chip" aria-label="Account menu">
@@ -1290,19 +1151,6 @@ export default function Console() {
                       ) : (
                         (session.user?.name ?? org?.org?.name ?? "ABI").slice(0, 2).toUpperCase()
                       )}
-                    </div>
-                    <div className="who">
-                      <b>{session.user?.name ?? org?.org?.name ?? "Loading…"}</b>
-                      <span>
-                        {org?.actor?.role === "viewer"
-                          ? "Viewer · read-only"
-                          : org?.actor?.role === "approver"
-                            ? "Approver · " + (org?.network?.testnet === false ? "live" : "testnet")
-                            : connected
-                              ? "Owner · " + (org?.network?.testnet === false ? "live" : "testnet")
-                              : "reconnecting…"}
-                        {org?.org?.status === "frozen" ? " · FROZEN" : ""}
-                      </span>
                     </div>
                   </button>
                 </DropdownMenuTrigger>
@@ -1348,87 +1196,12 @@ export default function Console() {
                         {pending.length > 99 ? "99+" : pending.length}
                       </span>
                     ) : (
-                      (visibleAlerts.length > 0 || feed.unreadCount > 0) && (
-                        <span className="ping" />
-                      )
+                      feed.unreadCount > 0 && <span className="ping" />
                     )}
                   </button>
                 </PopoverTrigger>
                 <PopoverContent align="end" className="w-[min(360px,calc(100vw-24px))] p-0">
-                  <div className="notif-head">
-                    <span>Needs attention ({visibleAlerts.length})</span>
-                    {visibleAlerts.length > 0 && (
-                      <Button
-                        type="button"
-                        variant="bare"
-                        size="sm"
-                        onClick={() => {
-                          setDismissedAlerts((prev) => {
-                            const next = new Set(prev);
-                            for (const a of visibleAlerts) next.add(a.id);
-                            return next;
-                          });
-                          setNotifOpen(false);
-                        }}
-                      >
-                        Clear
-                      </Button>
-                    )}
-                  </div>
                   <div className="notif-scroll" tabIndex={0} aria-label="Account notifications">
-                    {visibleAlerts.length === 0 ? (
-                      <div
-                        style={{ padding: 26, textAlign: "center", fontSize: 12.5 }}
-                        className="muted"
-                      >
-                        All clear. Nothing is waiting on you.
-                      </div>
-                    ) : (
-                      visibleAlerts.map((al) => (
-                        <button
-                          key={al.id}
-                          className="notif-item"
-                          onClick={() => {
-                            if (al.kind === "fund") setView("treasury", "move");
-                            else setView(al.goto);
-                            setNotifOpen(false);
-                          }}
-                        >
-                          <span
-                            className="ico"
-                            style={{
-                              background:
-                                al.tone === "bad"
-                                  ? "var(--red-soft)"
-                                  : al.tone === "warn"
-                                    ? "var(--orange-soft)"
-                                    : "var(--accent-soft)",
-                              color:
-                                al.tone === "bad"
-                                  ? "var(--red)"
-                                  : al.tone === "warn"
-                                    ? "var(--orange)"
-                                    : "var(--accent)",
-                            }}
-                          >
-                            <Icon
-                              name={
-                                al.kind === "approval"
-                                  ? "check"
-                                  : al.kind === "drift"
-                                    ? "alert"
-                                    : "zap"
-                              }
-                              size={15}
-                            />
-                          </span>
-                          <span className="body">
-                            <b>{al.title}</b>
-                            <span>{al.body}</span>
-                          </span>
-                        </button>
-                      ))
-                    )}
                     <NotificationHistory
                       key={org?.org.id}
                       gFetch={gFetch}
@@ -1442,17 +1215,6 @@ export default function Console() {
                   </div>
                 </PopoverContent>
               </Popover>
-              <button
-                type="button"
-                className="icon-btn topbar-logout"
-                aria-label="Log out"
-                title="Log out"
-                data-testid="topbar-logout"
-                onClick={() => void signOut(false)}
-              >
-                <Icon name="logout" />
-                <span className="topbar-logout-label">Log out</span>
-              </button>
             </header>
           </div>
 
@@ -1858,23 +1620,6 @@ export default function Console() {
             <span>More</span>
           </button>
         </nav>
-
-        {workspaceState.current && (
-          <AssistantDock
-            composer={assistantComposer}
-            workspaceName={workspaceState.current?.name}
-            key={`${session.orgId}:${workspaceState.current?.id ?? ""}`}
-            currentView={view}
-            canConfigure={org?.actor?.role === "owner" || !!session.guardianKey}
-            gFetch={gFetch}
-            act={act}
-            busy={busy}
-            readOnly={readOnly}
-            pending={pending}
-            agentName={agentName}
-            onGoto={(v) => setView(v as View)}
-          />
-        )}
 
         <ConsoleCommandPalette
           open={paletteOpen}

@@ -3,6 +3,13 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { Icon } from "./ui";
 import { AgentLogoCluster } from "./agent-logo-cluster";
+import { AbiOrb } from "./abi-orb";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 export function StudioNav({
   seller = false,
   active,
@@ -36,6 +43,11 @@ export function StudioNav({
   const controls = links.map(([view, label, icon]) => (
     <button
       key={view}
+      className={
+        !seller && ["connect", "insights", "settings"].includes(view)
+          ? "abi-dock-secondary"
+          : undefined
+      }
       aria-current={
         active === view || (view === "overview" && active === "treasury") ? "page" : undefined
       }
@@ -51,19 +63,55 @@ export function StudioNav({
   ));
   return (
     <>
-      <nav className="studio-workspace-nav" aria-label="Workspace navigation">
-        <Link className="studio-wordmark" href="/">
-          ABI
-        </Link>
-        <div className="studio-workspace-links">{controls}</div>
-        {seller && (
-          <div className="minimal-nav-end">
-            <Link href="/console">Buyer workspace</Link>
-          </div>
-        )}
-      </nav>
+      {seller && (
+        <nav className="studio-workspace-nav" aria-label="Workspace navigation">
+          <Link className="studio-wordmark" href="/">
+            ABI
+          </Link>
+          <div className="studio-workspace-links">{controls}</div>
+          {seller && (
+            <div className="minimal-nav-end">
+              <Link href="/console">Buyer workspace</Link>
+            </div>
+          )}
+        </nav>
+      )}
       <nav className="minimal-dock" aria-label="Workspace dock">
-        {controls}
+        {seller ? (
+          controls
+        ) : (
+          <>
+            {controls.slice(0, 3)}
+            <button
+              type="button"
+              className="abi-dock-orb"
+              aria-label="Ask ABI"
+              aria-current={active === "chat" ? "page" : undefined}
+              onClick={() => onNavigate("chat")}
+            >
+              <AbiOrb />
+              <span className="sr-only">Ask ABI</span>
+            </button>
+            {controls.slice(3)}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className="abi-dock-more" aria-label="More pages">
+                  <Icon name="list" size={20} />
+                  <span>More</span>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="top" align="end" className="abi-dock-menu">
+                {links
+                  .filter(([view]) => ["connect", "insights", "settings"].includes(view))
+                  .map(([view, label]) => (
+                    <DropdownMenuItem key={view} onSelect={() => onNavigate(view)}>
+                      {label}
+                    </DropdownMenuItem>
+                  ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )}
       </nav>
     </>
   );
