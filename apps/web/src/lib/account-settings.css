@@ -243,40 +243,6 @@
   font-size: 12px;
   color: #62665e;
 }
-.account-advanced {
-  border-top: 1px solid #dcded8;
-  padding: 20px 0;
-}
-.account-advanced > summary {
-  cursor: pointer;
-  font-size: 14px;
-}
-.abi-settings-new .abi-settings-legacy .abi-settings-reference {
-  padding: 20px 0 0;
-  margin: 0;
-  max-width: none;
-  display: block;
-}
-.abi-settings-legacy
-  :is(
-    .abi-settings-heading,
-    .abi-settings-primary,
-    .abi-settings-account-nav,
-    .settings-section-summary
-  ) {
-  display: none !important;
-}
-.abi-org-details [data-testid="account-access"] {
-  display: none;
-}
-.abi-settings-new .abi-settings-legacy .abi-settings-panel {
-  margin: 0;
-  padding: 0;
-}
-.abi-settings-new .abi-settings-legacy .card {
-  box-shadow: none;
-  background: transparent;
-}
 .team-name-form {
   display: grid;
   gap: 16px;

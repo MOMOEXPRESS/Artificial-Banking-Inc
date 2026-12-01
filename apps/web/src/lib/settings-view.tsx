@@ -1,17 +1,16 @@
 "use client";
-import { useEffect, useState, type ComponentProps } from "react";
-import { LegacySettingsView } from "./legacy-settings-view";
+import { useEffect, useState } from "react";
+import type { SettingsViewProps } from "./settings-types";
+import { CompliancePanel } from "./compliance-panel";
 import { AccountProfilePanel } from "./account-profile-panel";
 import { AccountNotificationsPanel } from "./account-notifications-panel";
 import { TeamSettingsPanel } from "./team-settings-panel";
 import { AccountAccessPanel } from "./account-access-panel";
-export type { Setup, Recon } from "./legacy-settings-view";
-export function SettingsView(props: ComponentProps<typeof LegacySettingsView>) {
+export type { Setup, Recon } from "./settings-types";
+export function SettingsView(props: SettingsViewProps) {
   const [tab, setTab] = useState("account");
-  const [securityOpen, setSecurityOpen] = useState(false);
   useEffect(() => {
     const section = props.initialSection ?? new URLSearchParams(location.search).get("section");
-    setSecurityOpen(section === "security");
     setTab(section === "team" ? "team" : section === "compliance" ? "compliance" : "account");
   }, [props.initialSection]);
   const tabs = [
@@ -83,24 +82,6 @@ export function SettingsView(props: ComponentProps<typeof LegacySettingsView>) {
               gFetch={props.gFetch}
               canEdit={(props.actorRole ?? "owner") === "owner"}
             />
-            <details
-              className="account-advanced"
-              open={securityOpen}
-              onToggle={(e) => setSecurityOpen(e.currentTarget.open)}
-            >
-              <summary>Security & active sessions</summary>
-              <div className="abi-settings-legacy">
-                <LegacySettingsView {...props} initialSection="security" />
-              </div>
-            </details>
-            {(props.actorRole ?? "owner") === "owner" && (
-              <details className="account-advanced">
-                <summary>Organisation details</summary>
-                <div className="abi-settings-legacy abi-org-details">
-                  <LegacySettingsView {...props} initialSection="profile" />
-                </div>
-              </details>
-            )}
           </>
         )}
         {tab === "team" && (
@@ -110,23 +91,15 @@ export function SettingsView(props: ComponentProps<typeof LegacySettingsView>) {
               actorRole={props.actorRole ?? "owner"}
               isSessionUser={props.session.mode === "session"}
             />
-            {(props.actorRole ?? "owner") === "owner" && (
-              <details className="account-advanced">
-                <summary>Legacy guardians & payment approval governance</summary>
-                <p className="settings-note">
-                  Team administration and payment approval rights are separate. Existing approver
-                  and viewer grants are preserved.
-                </p>
-                <div className="abi-settings-legacy">
-                  <LegacySettingsView {...props} initialSection="team" />
-                </div>
-              </details>
-            )}
           </>
         )}
         {tab === "compliance" && (
-          <div className="abi-settings-legacy">
-            <LegacySettingsView {...props} initialSection="compliance" />
+          <div className="account-compliance">
+            <CompliancePanel
+              gFetch={props.gFetch}
+              act={props.act}
+              canEdit={(props.actorRole ?? "owner") === "owner"}
+            />
           </div>
         )}
       </div>

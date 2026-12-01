@@ -7,7 +7,6 @@ import { HomeCatalogue } from "../lib/home-catalogue";
 import { ABMark } from "../lib/brand";
 import { MessageSquareText, ListChecks, ShoppingCart } from "lucide-react";
 import { Icon } from "../lib/ui";
-import { AgentLogoCluster } from "../lib/agent-logo-cluster";
 import "./home-agent-banner.css";
 import "./home-request.css";
 
@@ -25,30 +24,6 @@ export default function HomePage() {
     <MarketingShell active="home">
       <div className="minimal-home">
         <HomeRequest />
-        <section
-          className="minimal-hero home-marketplace-intro"
-          aria-labelledby="home-marketplace-title"
-        >
-          <h2 id="home-marketplace-title">
-            Everything your
-            <br />
-            agents need.
-            <br />
-            <span>One marketplace.</span>
-          </h2>
-          <div className="minimal-hero-copy">
-            <p>
-              Find tools, software and physical goods. Let your agent compare the options and
-              prepare a purchase, with your budget and approval rules built in.
-            </p>
-            <div className="minimal-actions">
-              <Link className="minimal-primary" href="/console?view=connect">
-                Connect your agent <AgentLogoCluster /> <Icon name="arrowRight" size={18} />
-              </Link>
-              <Link href="/directory">Explore the catalog</Link>
-            </div>
-          </div>
-        </section>
         <section className="agent-logo-band" aria-label="Connect your AI agent">
           <div className="agent-logo-band-heading">
             <Link href="/console?view=connect">

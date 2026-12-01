@@ -1,6 +1,11 @@
 import { treasuryApprovalThresholdMicro } from "./treasury-threshold.js";
 import { randomBytes } from "node:crypto";
-import { accountId, formatMicroToUsdc, parseUsdcToMicro } from "@policyvault/common";
+import {
+  accountId,
+  formatMicroToUsdc,
+  parseUsdcToMicro,
+  spendingLimitOrderError,
+} from "@policyvault/common";
 import { transferAvailable } from "@policyvault/ledger";
 import { commerceDatabase, store, sellerStore } from "./store.js";
 
@@ -332,6 +337,26 @@ export function setCard(
 ) {
   return db().transaction(() => {
     const w = findWorkspace(orgId, workspaceId);
+    if (
+      input.periodLimits !== undefined ||
+      input.limitUsdc !== undefined ||
+      input.period !== undefined
+    ) {
+      const merged = Object.fromEntries(
+        periodLimits(w).map((r) => [
+          String(r.period),
+          formatMicroToUsdc(BigInt(String(r.limit_micro))),
+        ]),
+      );
+      Object.assign(merged, input.periodLimits ?? {});
+      const error = spendingLimitOrderError(
+        merged,
+        input.period ?? String(w.period),
+        input.limitUsdc ??
+          (w.limit_micro === null ? null : formatMicroToUsdc(BigInt(String(w.limit_micro)))),
+      );
+      if (error) throw new WorkspaceError("LIMIT_ORDER_INVALID", error, 400);
+    }
     if (input.periodLimits !== undefined) {
       for (const period of ["day", "week", "month"] as const) {
         const value = input.periodLimits[period];

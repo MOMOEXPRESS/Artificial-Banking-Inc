@@ -216,41 +216,8 @@ export function PreviewTestTreasury({
               </div>
             )}
         </dl>
-        {profile.sync?.historicalAdjustmentUsdc &&
-          profile.sync.historicalAdjustmentUsdc !== "0" && (
-            <p className="minimal-note">
-              {profile.sync.historicalAdjustmentUsdc.startsWith("-")
-                ? "Earlier simulated credits increased the recorded balance without adding on-chain funds."
-                : "Earlier simulated payments reduced the recorded balance without moving those funds on-chain."}{" "}
-              This is a historical test adjustment, not another deposit.
-            </p>
-          )}
-        <p className="minimal-note">
-          One account treasury. Each workspace spends only its allocated funds, within its limits
-          and approvals.
-        </p>
-        {profile.sync && (
-          <p role="status" className="minimal-note">
-            {profile.sync.status === "current"
-              ? "Deposits synced with Base Sepolia."
-              : profile.sync.status === "backfilling"
-                ? profile.sync.recentScannedThrough
-                  ? "Recent deposits synced. Earlier history is still catching up."
-                  : "Deposit history is catching up. Confirmed funds will appear as they are indexed."
-                : "Deposit sync is temporarily unavailable. The last ledger balance is shown; new deposits may be delayed."}{" "}
-            Checked {new Date(profile.sync.observedAt).toLocaleTimeString()}.
-          </p>
-        )}
+        {profile.sync && ["unavailable", "partial"].includes(profile.sync.status) && <p role="status" className="minimal-note">Deposit sync is delayed. Showing the last recorded balance.</p>}
       </header>
-      {profile.sync?.hasGas === false && (
-        <p role="status" className="minimal-note">
-          This treasury has no Base Sepolia ETH for network fees. Add test ETH to the same receiving
-          address before direct on-chain transfers. Internal allocations do not need gas.{" "}
-          <a href="https://www.alchemy.com/faucets/base-sepolia" target="_blank" rel="noreferrer">
-            Get Base Sepolia test ETH
-          </a>
-        </p>
-      )}
       <div className="abi-funding-columns">
         <section className="abi-funding-receive" aria-labelledby="treasury-deposit-title">
           <header className="abi-funding-heading">
@@ -371,11 +338,7 @@ export function PreviewTestTreasury({
               {review ? <Check size={16} /> : <ArrowRight size={16} />}
             </Button>
           </form>
-          <p className="minimal-note">
-            Funds stay in the account’s on-chain treasury. An allocation changes which workspace can
-            spend them. General uses the account treasury balance; it is not a second balance to
-            fund.
-          </p>
+
         </section>
       </div>
       {(error || depositError) && (

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { spendingLimitOrderError } from "@policyvault/common";
 import {
   Check,
   ChevronDown,
@@ -174,8 +175,14 @@ export function WalletLimitEditor({
     setAllowed(w.card.services ?? null);
     setError("");
   }
+  let orderError: string | null = null;
+  try {
+    orderError = spendingLimitOrderError(periodLimits, period, amount);
+  } catch {
+    orderError = "Enter a valid USDC amount with up to six decimal places.";
+  }
   async function save() {
-    if (busy) return;
+    if (busy || orderError) return;
     setBusy(true);
     setError("");
     try {
@@ -300,8 +307,8 @@ export function WalletLimitEditor({
         reserve capacity across resets. Changing a total limit preserves its original start date.
         Connected-service data changes are not supported.
       </p>
-      {error && <p role="alert">{error}</p>}
-      <Button disabled={busy || readOnly} type="submit">
+      {(error || orderError) && <p role="alert">{error || orderError}</p>}
+      <Button disabled={busy || readOnly || !!orderError} type="submit">
         {busy ? "Saving…" : "Save spending limit"}
       </Button>
     </form>

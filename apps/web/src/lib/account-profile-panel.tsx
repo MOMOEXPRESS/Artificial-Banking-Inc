@@ -94,6 +94,7 @@ export function AccountProfilePanel({
         }),
       );
       setProfile(d.user);
+      window.dispatchEvent(new CustomEvent("abi:profile-updated", { detail: { user: d.user } }));
       setNotice("Account details saved.");
     } catch (e) {
       setError((e as Error).message);

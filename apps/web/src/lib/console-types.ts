@@ -18,7 +18,7 @@ export type Session = {
   guardianKey: string;
   orgId?: string;
   /** Signed-in user, when mode === "session". */
-  user?: { id: string; email: string; name: string };
+  user?: { id: string; email: string; name: string; avatarUrl?: string | null };
   agentKeys: AgentKey[];
 };
 

@@ -1,3 +1,4 @@
+import { financialReport } from "./financial-report.js";
 import { accountRoleMutationAllowed, adminManagementPath } from "./account-role-policy.js";
 import { LEGAL_FOOTER, formatMicroToUsdc, parseUsdcToMicro } from "@policyvault/common";
 import {
@@ -2243,6 +2244,22 @@ app.post(
 
 /** Policy versions + restore — see policy-routes. */
 
+app.get(
+  "/v1/guardian/reports/financial",
+  guardianRoute(
+    (org, req, res) => {
+      const days = Number(req.query.days ?? 30);
+      if (days !== 7 && days !== 30 && days !== 90)
+        return res
+          .status(400)
+          .json({ error: { code: "INVALID_RANGE", message: "Choose 7, 30 or 90 days." } });
+      res.setHeader("Cache-Control", "no-store");
+      res.json({ ...financialReport(org.id, days), journals: store.listJournals(org.id, 80) });
+    },
+    { ownerOnly: true },
+  ),
+);
+
 // ---------------------------------------------------------------- invoices
 
 function invoiceView(i: InvoiceRow) {
@@ -2288,11 +2305,18 @@ app.post(
         status: z.enum(["draft", "sent"]).default("sent"),
       })
       .parse(req.body);
+    const invoiceAmount = parseUsdcToMicro(body.amountUsdc);
+    if (invoiceAmount <= 0n)
+      return res
+        .status(400)
+        .json({
+          error: { code: "INVALID_AMOUNT", message: "Invoice amount must be greater than zero." },
+        });
     const invoice = store.createInvoice({
       id: id("inv"),
       orgId: org.id,
       counterparty: body.counterparty,
-      amountMicro: parseUsdcToMicro(body.amountUsdc),
+      amountMicro: invoiceAmount,
       status: body.status,
       issuedAt: new Date().toISOString(),
       dueAt: new Date(Date.now() + body.dueInDays * 864e5).toISOString(),

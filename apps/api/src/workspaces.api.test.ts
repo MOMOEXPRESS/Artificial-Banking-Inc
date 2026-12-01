@@ -483,7 +483,7 @@ test("workspace governance and saved vendor writes require the account owner and
       await request(
         `${path}/card`,
         owner.headers,
-        { periodLimits: { day: "10", week: "30", month: "50" } },
+        { limitUsdc: "50", period: "month", periodLimits: { day: "10", week: "30", month: "50" } },
         "PATCH",
       )
     ).status,
@@ -564,4 +564,38 @@ test("recent payments respect the selected workspace before applying the result 
     new Set(all.payments.map((p) => p.destination)),
     new Set(["Activity A", "Activity B"]),
   );
+});
+
+test("financial reports require the owner and limit query periods", async () => {
+  const owner = identity(),
+    viewer = identity("viewer", owner.org.id),
+    approver = identity("approver", owner.org.id);
+  const path = "/v1/guardian/reports/financial";
+  assert.equal((await request(path, owner.headers)).status, 200);
+  assert.equal((await request(path, viewer.headers)).status, 403);
+  assert.equal((await request(path, approver.headers)).status, 403);
+  assert.equal((await request(path + "?days=NaN", owner.headers)).status, 400);
+  assert.equal((await request(path + "?days=91", owner.headers)).status, 400);
+  assert.equal((await request(path, {})).status, 401);
+});
+test("partial card edits reject contradictory budgets through the API", async () => {
+  const owner = identity(),
+    w = createWorkspace(owner.org.id, "Limits", crypto.randomUUID());
+  const path = `/v1/guardian/workspaces/${w.id}/card`;
+  assert.equal(
+    (
+      await request(
+        path,
+        owner.headers,
+        { limitUsdc: "1000", period: "month", periodLimits: { day: "100", week: "500" } },
+        "PATCH",
+      )
+    ).status,
+    200,
+  );
+  assert.equal(
+    (await request(path, owner.headers, { periodLimits: { day: "600" } }, "PATCH")).status,
+    400,
+  );
+  assert.equal(viewWorkspace(owner.org.id, w.id).card.periodLimits.day?.limitUsdc, "100");
 });

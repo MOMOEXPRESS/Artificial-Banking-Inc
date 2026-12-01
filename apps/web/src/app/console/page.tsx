@@ -10,11 +10,13 @@ import {
   signedOutUrl,
 } from "../../lib/sign-out";
 import Link from "next/link";
+import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ABAppIcon } from "../../lib/brand";
 import { showApprovalToast } from "../../lib/approval-toast";
 import { Icon, fmtUsd, relTime } from "../../lib/ui";
 import { InsightsView } from "../../lib/analytics";
+import { FinancialReports } from "../../lib/financial-reports";
 import { MinimalOverview, MinimalBilling } from "../../lib/minimal-workspace";
 import { useWorkspaces } from "../../lib/workspace-client";
 import { WorkspaceFunds } from "../../lib/workspace-controls";
@@ -109,7 +111,7 @@ const NAV: { key: View; label: string; icon: string; group: string }[] = [
   { key: "marketplace", label: "Marketplace", icon: "search", group: "Home" },
   { key: "chat", label: "Assistant", icon: "spark", group: "Home" },
   { key: "overview", label: "Overview", icon: "home", group: "Home" },
-  { key: "insights", label: "Insights", icon: "spark", group: "Home" },
+  { key: "insights", label: "Reports", icon: "chart", group: "Money" },
   { key: "treasury", label: "Wallet", icon: "wallet", group: "Money" },
   { key: "payments", label: "Transactions", icon: "zap", group: "Money" },
   { key: "agents", label: "Agents", icon: "key", group: "Connections" },
@@ -138,10 +140,9 @@ const MOBILE_NAV: { key: View; label: string; icon: string }[] = [
 
 const VIEW_META: Partial<Record<View, { eyebrow: string; description: string; icon: string }>> = {
   insights: {
-    eyebrow: "Home intelligence",
-    description:
-      "Track economics, vendor concentration, burn, anomalies, and the complete decision trail.",
-    icon: "spark",
+    eyebrow: "Money · Reports",
+    description: "Review settled spending, vendor activity and invoices across your account.",
+    icon: "chart",
   },
   treasury: {
     eyebrow: "Money · Treasury",
@@ -453,7 +454,7 @@ export default function Console() {
             if (cancelled) return;
             if (me?.ok) {
               const body = (await me.json()) as {
-                user: { id: string; email: string; name: string };
+                user: { id: string; email: string; name: string; avatarUrl?: string | null };
                 orgs: { id: string }[];
               };
               const orgId = safe.orgId ?? body.orgs[0]?.id;
@@ -534,8 +535,7 @@ export default function Console() {
       const canon = canonicalView(v);
       if (canon === "treasury" && TREASURY_TAB_SET.has(prev)) return prev;
       if (canon === "payments" && PAYMENTS_TAB_SET.has(prev)) return prev;
-      if ((v === "insights" || v === "activity") && (prev === "trail" || prev === "activity"))
-        return prev;
+      if (v === "activity" && (prev === "trail" || prev === "activity")) return prev;
       return null;
     });
   }, []);
@@ -615,6 +615,15 @@ export default function Console() {
       return next;
     });
   }, []);
+
+  useEffect(() => {
+    const updated = (event: Event) => {
+      const user = (event as CustomEvent<{ user: NonNullable<Session["user"]> }>).detail?.user;
+      if (user && user.id === sessionRef.current?.user?.id) updateSession({ user });
+    };
+    window.addEventListener("abi:profile-updated", updated);
+    return () => window.removeEventListener("abi:profile-updated", updated);
+  }, [updateSession]);
 
   const savePrefs = useCallback((p: Prefs) => {
     setPrefs(p);
@@ -1270,10 +1279,20 @@ export default function Console() {
                 <DropdownMenuTrigger asChild>
                   <button type="button" className="user-chip" aria-label="Account menu">
                     <div className="avatar">
-                      {(org?.org?.name ?? "PV").slice(0, 2).toUpperCase()}
+                      {session.user?.avatarUrl ? (
+                        <Image
+                          src={session.user.avatarUrl}
+                          width={34}
+                          height={34}
+                          unoptimized
+                          alt=""
+                        />
+                      ) : (
+                        (session.user?.name ?? org?.org?.name ?? "ABI").slice(0, 2).toUpperCase()
+                      )}
                     </div>
                     <div className="who">
-                      <b>{org?.org?.name ?? "Loading…"}</b>
+                      <b>{session.user?.name ?? org?.org?.name ?? "Loading…"}</b>
                       <span>
                         {org?.actor?.role === "viewer"
                           ? "Viewer · read-only"
@@ -1482,7 +1501,7 @@ export default function Console() {
               </>
             ) : (
               <div className="view">
-                {view !== "overview" && view !== "chat" && viewMeta && (
+                {view !== "overview" && view !== "chat" && view !== "insights" && viewMeta && (
                   <section className="console-section-intro">
                     <div className="console-section-copy">
                       <p>{viewMeta.description}</p>
@@ -1498,6 +1517,7 @@ export default function Console() {
                 {view !== "overview" &&
                   view !== "treasury" &&
                   view !== "settings" &&
+                  view !== "insights" &&
                   view !== "chat" && (
                     <PageTour
                       view={view === "invoices" || view === "escrows" ? "payments" : view}
@@ -1744,7 +1764,14 @@ export default function Console() {
                   <p role="status">{workspaceState.error || "Loading workspace conversation…"}</p>
                 )}
                 {view === "work" && <WorkView runs={runs} busy={busy} act={act} gFetch={gFetch} />}
-                {(view === "insights" || view === "activity") && (
+                {view === "insights" && tabHint !== "trail" && (
+                  <FinancialReports
+                    gFetch={gFetch}
+                    workspaces={workspaceState.items}
+                    owner={(org?.actor?.role ?? "owner") === "owner"}
+                  />
+                )}
+                {(view === "activity" || (view === "insights" && tabHint === "trail")) && (
                   <InsightsView
                     gFetch={gFetch}
                     setView={(v) => setView(v as View)}
@@ -1752,7 +1779,7 @@ export default function Console() {
                     agentName={agentName}
                     setToast={setToast}
                     query={query}
-                    initialTab={view === "activity" ? "trail" : undefined}
+                    initialTab="trail"
                     activitySeed={activitySeed ?? undefined}
                   />
                 )}

@@ -290,9 +290,9 @@ test("independent calendar caps apply together, include in-flight amounts, and c
   });
   reserveCard(a.agentId, "calendar-first", 5_000_000n, "pay");
   assert.throws(() => reserveCard(a.agentId, "calendar-day", 2_000_000n, "pay"), /day limit/);
-  setCard(org.id, general.id, { periodLimits: { day: "100", week: "6" } });
+  setCard(org.id, general.id, { periodLimits: { day: null, week: "6" } });
   assert.throws(() => reserveCard(a.agentId, "calendar-week", 2_000_000n, "pay"), /week limit/);
-  setCard(org.id, general.id, { periodLimits: { week: "100", month: "6" } });
+  setCard(org.id, general.id, { periodLimits: { week: null, month: "6" } });
   assert.throws(() => reserveCard(a.agentId, "calendar-month", 2_000_000n, "pay"), /month limit/);
   setCard(org.id, general.id, { periodLimits: { month: null } });
   assert.equal(viewWorkspace(org.id, general.id).card.pendingUsdc, "5");
@@ -417,4 +417,28 @@ test("Admin and Member workspace sharing never grants an approval seat", async (
     assert.equal(member.role, "viewer");
     assert.equal(workspaceVoteGate(org.id, agent.agentId, "user:" + user.id, 1n).ok, false);
   }
+});
+
+test("calendar hierarchy validates merged partial updates atomically and allows freezing", () => {
+  const { org, general } = setup();
+  setCard(org.id, general.id, {
+    limitUsdc: "1000",
+    periodLimits: { day: "100", week: "500", month: "1000" },
+  });
+  assert.throws(
+    () => setCard(org.id, general.id, { periodLimits: { day: "600" } }),
+    /daily limit cannot exceed the weekly/,
+  );
+  assert.equal(viewWorkspace(org.id, general.id).card.periodLimits.day?.limitUsdc, "100");
+  assert.throws(
+    () => setCard(org.id, general.id, { limitUsdc: "600", period: "day" }),
+    /daily limit cannot exceed the weekly/,
+  );
+  assert.throws(
+    () => setCard(org.id, general.id, { periodLimits: { month: "50" } }),
+    /daily limit cannot exceed the monthly|weekly limit cannot exceed the monthly/,
+  );
+  setCard(org.id, general.id, { status: "frozen" });
+  assert.equal(viewWorkspace(org.id, general.id).card.status, "frozen");
+  setCard(org.id, general.id, { periodLimits: { day: "0", week: "0" } });
 });

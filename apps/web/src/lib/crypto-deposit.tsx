@@ -38,11 +38,21 @@ export function CryptoDeposit({
 }) {
   const [copied, setCopied] = useState(false),
     [copyError, setCopyError] = useState("");
-  const [testnets, setTestnets] = useState(data.asset.testnet);
-  const assets = data.assets.filter((a) => testnets || !a.testnet);
+  const assets = data.assets;
   const symbols = [...new Set(assets.map((a) => a.symbol))];
   const networks = assets.filter((a) => a.symbol === data.asset.symbol);
   const verified = managedWalletReady(data) && !busy && !error;
+  const refresh = (
+    <Button
+      className="abi-refresh-compact"
+      variant="ghost"
+      aria-label="Refresh balance"
+      disabled={busy}
+      onClick={onRefresh}
+    >
+      <RefreshCw size={14} /> Refresh
+    </Button>
+  );
   return (
     <div className="abi-deposit-flow">
       <div className="abi-deposit-choices">
@@ -95,9 +105,7 @@ export function CryptoDeposit({
             : "Send only "}
           <strong>{data.asset.symbol}</strong> on <strong>{data.asset.network}</strong>. The network
           must match in your sending wallet.
-          {data.asset.symbol === "USDC" && " Use native USDC, not USDC.e."}
-          {data.asset.id === "base-sepolia:usdc" &&
-            " In your faucet, select USDC and Base Sepolia (chain ID 84532). Polygon Amoy and Ethereum Sepolia are different networks."}
+          {data.asset.symbol === "USDC" && " Use native USDC."}
         </span>
       </p>
       <div className="abi-deposit-destination" aria-busy={busy}>
@@ -111,6 +119,19 @@ export function CryptoDeposit({
                 marginSize={4}
                 title={`${data.asset.symbol} deposit address on ${data.asset.network}`}
               />
+              <div className="abi-qr-actions">
+                {data.explorerAddress && (
+                  <a
+                    className="abi-qr-explorer"
+                    href={data.explorerAddress}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View on explorer <ExternalLink size={13} />
+                  </a>
+                )}
+                {refresh}
+              </div>
             </div>
             <div className="abi-deposit-address">
               <span>Deposit address</span>
@@ -149,59 +170,7 @@ export function CryptoDeposit({
           Address copied
         </span>
       )}
-      <div className="abi-deposit-footer">
-        <Button variant="ghost" disabled={busy} onClick={onRefresh}>
-          <RefreshCw size={15} /> Refresh balance
-        </Button>
-        {verified && data.explorerAddress && (
-          <a href={data.explorerAddress} target="_blank" rel="noreferrer">
-            View on explorer <ExternalLink size={14} />
-          </a>
-        )}
-      </div>
-      <p className="abi-deposit-caption">
-        {data.asset.testnet
-          ? "Test funds have no monetary value. Confirmed deposits are checked automatically; you can also refresh the balance."
-          : "Your account balance updates after the deposit is confirmed on-chain. Mainnet deposits and the testnet agent allowance remain separate."}
-      </p>
-      <details className="abi-deposit-details">
-        <summary>Deposit details</summary>
-        <p>
-          {data.accountSymbol
-            ? "This address is dedicated to this asset. The same asset address can be used on the supported EVM networks; each network has a separate balance."
-            : "ETH and USDC share this existing address. Each network has a separate balance."}
-        </p>
-        {data.asset.symbol === "USDC" && (
-          <p>
-            Later withdrawals need ETH for network fees at this USDC receiving address on the same
-            network.
-          </p>
-        )}
-        <p>
-          Only the assets and networks listed here are supported. Bitcoin and other assets cannot be
-          deposited through this address.
-        </p>
-        {data.assets.some((a) => !a.testnet) && (
-          <label className="abi-deposit-testnet">
-            <input
-              type="checkbox"
-              checked={testnets}
-              disabled={busy}
-              onChange={(e) => {
-                const show = e.target.checked;
-                setTestnets(show);
-                if (!show && data.asset.testnet) {
-                  const next = data.assets.find(
-                    (a) => !a.testnet && a.symbol === data.asset.symbol,
-                  );
-                  if (next) onAssetChange(next.id);
-                }
-              }}
-            />{" "}
-            Show test networks
-          </label>
-        )}
-      </details>
+      {!verified && <div className="abi-deposit-footer">{refresh}</div>}
     </div>
   );
 }

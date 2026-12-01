@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { identityResponseHeaders } from "@/lib/identity-cookies";
 import { sameOrigin, serverIdentity, apiOrigin } from "@/lib/supabase/server";
 export async function POST(req: NextRequest) {
   if (
@@ -57,9 +58,8 @@ export async function POST(req: NextRequest) {
         destination:
           req.cookies.get("abi_auth_destination")?.value === "seller" ? "seller" : "console",
       },
-      { status: r.status },
+      { status: r.status, headers: identityResponseHeaders(r.headers) },
     );
-    for (const cookie of r.headers.getSetCookie()) response.headers.append("set-cookie", cookie);
     if (r.ok) {
       await s.client.from("abi_profiles").upsert({
         id: user.id,

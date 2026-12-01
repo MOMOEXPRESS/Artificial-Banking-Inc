@@ -30,6 +30,7 @@ export function StudioNav({
         ["marketplace", "Marketplace", "storefront"],
         ["connect", "Connect", "key"],
         ["billing", "Billing", "creditCard"],
+        ["insights", "Reports", "chart"],
         ["settings", "Settings", "gear"],
       ];
   const controls = links.map(([view, label, icon]) => (

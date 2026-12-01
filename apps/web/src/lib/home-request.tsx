@@ -361,6 +361,23 @@ export function HomeRequest() {
           </Link>
         )}
       </div>
+      <section className="home-marketplace-inset" aria-labelledby="home-marketplace-title">
+        <h2 id="home-marketplace-title">
+          Everything your agents need.
+          <br />
+          <span>One marketplace.</span>
+        </h2>
+        <p>
+          Find tools, software and physical goods. Let your agent compare the options and prepare a
+          purchase, with your budget and approval rules built in.
+        </p>
+        <div className="minimal-actions">
+          <Link className="minimal-primary" href="/console?view=connect">
+            Connect your agent <AgentLogoCluster />
+          </Link>
+          <Link href="/directory">Explore the catalog</Link>
+        </div>
+      </section>
     </section>
   );
 }

@@ -278,3 +278,27 @@ export function accountId(
           : "shared";
   return `${prefix}:${ownerId}:${kind}`;
 }
+
+/** Calendar caps must grow with the time window. Values remain exact micro-USDC. */
+export function spendingLimitOrderError(
+  caps: Partial<Record<"day" | "week" | "month", string | null>>,
+  primaryPeriod?: string,
+  primaryLimit?: string | null,
+): string | null {
+  const periods = ["day", "week", "month"] as const;
+  const entries = periods.flatMap((period) => {
+    const values = [caps[period], primaryPeriod === period ? primaryLimit : null].filter(
+      (v): v is string => v !== null && v !== undefined && v.trim() !== "",
+    );
+    return values.map((value) => ({ period, value: parseUsdcToMicro(value) }));
+  });
+  for (const shorter of entries)
+    for (const longer of entries) {
+      if (
+        periods.indexOf(shorter.period) < periods.indexOf(longer.period) &&
+        shorter.value > longer.value
+      )
+        return `The ${shorter.period === "day" ? "daily" : "weekly"} limit cannot exceed the ${longer.period === "week" ? "weekly" : "monthly"} limit.`;
+    }
+  return null;
+}
