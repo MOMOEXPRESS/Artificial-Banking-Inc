@@ -945,6 +945,8 @@ app.get(
           onchainUsdc: deposits.ok ? deposits.snap.onchainBalanceUsdc : null,
           expectedOnchainUsdc: formatMicroToUsdc(store.expectedOnchainMicro(org.id)),
           historicalAdjustmentUsdc: formatMicroToUsdc(-store.getUnbackedMicro(org.id)),
+          nativeBalanceEth: deposits.ok ? deposits.snap.nativeBalanceEth : null,
+          hasGas: deposits.ok ? deposits.snap.hasGas : null,
           scannedThrough: deposits.snap.scannedThrough,
           recentScannedThrough: deposits.snap.recentScannedThrough ?? null,
           head: deposits.ok ? deposits.snap.blockNumber : null,

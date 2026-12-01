@@ -10,6 +10,7 @@ import type { viewWorkspace } from "./workspaces.js";
 const dir = mkdtempSync(join(tmpdir(), "abi-deposit-loop-"));
 let vault = "";
 let chainId = 84532;
+let nativeGas = "0x100000000000000";
 const head = 1_000_000;
 const hash = `0x${"a1".repeat(32)}`;
 const topic = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -30,7 +31,7 @@ const rpc = createServer(async (req, res) => {
         result = `0x${head.toString(16)}`;
         break;
       case "eth_getBalance":
-        result = "0x100000000000000";
+        result = nativeGas;
         break;
       case "eth_call":
         result = `0x${(20_000_000).toString(16).padStart(64, "0")}`;
@@ -111,7 +112,13 @@ test("confirmed faucet deposit -> treasury -> allocation -> daily-limited card -
     });
     const data = (await r.json()) as {
       availableUsdc: string;
-      sync: { creditedCount: number; status: string; message: string };
+      sync: {
+        creditedCount: number;
+        status: string;
+        message: string;
+        hasGas: boolean | null;
+        nativeBalanceEth: string | null;
+      };
       workspace: ReturnType<typeof viewWorkspace>;
       workspaces: ReturnType<typeof viewWorkspace>[];
       journals: ReturnType<typeof store.listJournals>;
@@ -127,6 +134,7 @@ test("confirmed faucet deposit -> treasury -> allocation -> daily-limited card -
   );
   const profile = await call("/v1/guardian/preview/treasury");
   assert.equal(profile.availableUsdc, "20");
+  assert.equal(profile.sync.hasGas, true);
   assert.equal(profile.sync.creditedCount, 0);
   assert.equal(profile.sync.status, "backfilling");
   assert.equal((await call("/v1/guardian/preview/treasury")).sync.creditedCount, 0);
@@ -166,10 +174,17 @@ test("confirmed faucet deposit -> treasury -> allocation -> daily-limited card -
       journal.lines.reduce((s, l) => s + BigInt(l.deltaMicro), 0n),
       0n,
     );
+  nativeGas = "0x0";
+  clearVaultBalanceCache();
+  const gasMissing = await call("/v1/guardian/preview/treasury");
+  assert.equal(gasMissing.sync.hasGas, false);
+  assert.equal(gasMissing.sync.nativeBalanceEth, "0");
+  assert.equal(gasMissing.availableUsdc, "12");
   chainId = 80002;
   clearVaultBalanceCache();
   const wrong = await call("/v1/guardian/preview/treasury");
   assert.equal(wrong.sync.status, "unavailable");
+  assert.equal(wrong.sync.hasGas, null);
   assert.match(wrong.sync.message, /network mismatch/);
   assert.equal(wrong.availableUsdc, "12");
   assert.equal(store.listOnchainDeposits(org.id).length, 1);

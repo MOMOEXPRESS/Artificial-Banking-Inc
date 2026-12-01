@@ -10,6 +10,8 @@ The default Base Sepolia reader uses PublicNode's verified 50,000-block log rang
 
 Normal authorized balance polling also syncs deposits, coalesced per active account for 20 seconds. Session requests only trigger this for an account whose owner membership was verified; they do not scan every tenant. The background sweep retains a shared RPC budget and round-robin progress. Wrong-network and RPC failures do not credit funds, clear a real balance to zero or claim a clean synchronization.
 
+The receiving profile also reports the native ETH balance. A zero balance shows a Base Sepolia ETH faucet link and explains that direct on-chain transfers need gas; internal allocations do not. Unknown RPC results remain unknown. A positive native balance does not replace the transfer route’s fee estimate or gas check.
+
 ## Allocation and spending
 
 General's existing funding account is the account treasury. The allocation selector names that alias explicitly. Treasury-to-General would be a self-transfer; another workspace can return available funds to Account treasury (General). No wallet or journal is migrated to create a duplicate balance.

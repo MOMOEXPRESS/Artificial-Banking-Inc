@@ -31,6 +31,12 @@ export const previewTreasurySchema = z.object({
         .string()
         .regex(/^-?\d+(\.\d{1,6})?$/)
         .optional(),
+      nativeBalanceEth: z
+        .string()
+        .regex(/^\d+(\.\d+)?$/)
+        .nullable()
+        .optional(),
+      hasGas: z.boolean().nullable().optional(),
       scannedThrough: z.string().nullable(),
       recentScannedThrough: z.string().nullable(),
       head: z.string().nullable(),
@@ -86,7 +92,11 @@ export function PreviewTestTreasury({
       setNotice(
         result.creditedCount
           ? `${result.creditedCount} confirmed deposit(s) credited.`
-          : "No new confirmed deposits. The existing ledger balance is unchanged.",
+          : result.onchain?.logsError
+            ? "Deposit sync is incomplete. Your recorded balance is preserved; retry the check."
+            : result.onchain?.scanIncomplete
+              ? "Recent deposits checked. Earlier history is still catching up; no new ledger credit on this pass."
+              : "No new deposits to credit. The existing ledger balance is unchanged.",
       );
     } catch (e) {
       setDepositError((e as Error).message);
@@ -232,6 +242,15 @@ export function PreviewTestTreasury({
           </p>
         )}
       </header>
+      {profile.sync?.hasGas === false && (
+        <p role="status" className="minimal-note">
+          This treasury has no Base Sepolia ETH for network fees. Add test ETH to the same receiving
+          address before direct on-chain transfers. Internal allocations do not need gas.{" "}
+          <a href="https://www.alchemy.com/faucets/base-sepolia" target="_blank" rel="noreferrer">
+            Get Base Sepolia test ETH
+          </a>
+        </p>
+      )}
       <div className="abi-funding-columns">
         <section className="abi-funding-receive" aria-labelledby="treasury-deposit-title">
           <header className="abi-funding-heading">

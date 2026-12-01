@@ -90,8 +90,11 @@ export function CryptoDeposit({
       <p className="abi-deposit-network-note">
         <ShieldCheck size={18} aria-hidden="true" />
         <span>
-          Send only <strong>{data.asset.symbol}</strong> on <strong>{data.asset.network}</strong>.
-          The network must match in your sending wallet.
+          {data.asset.id === "base-sepolia:usdc"
+            ? "To fund your USDC balance, send "
+            : "Send only "}
+          <strong>{data.asset.symbol}</strong> on <strong>{data.asset.network}</strong>. The network
+          must match in your sending wallet.
           {data.asset.symbol === "USDC" && " Use native USDC, not USDC.e."}
           {data.asset.id === "base-sepolia:usdc" &&
             " In your faucet, select USDC and Base Sepolia (chain ID 84532). Polygon Amoy and Ethereum Sepolia are different networks."}
