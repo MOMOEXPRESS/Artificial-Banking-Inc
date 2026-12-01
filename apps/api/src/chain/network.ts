@@ -22,7 +22,9 @@ const CHAINS: Record<AbiChain, ChainConfig> = {
     usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
     explorerTx: (h) => `https://sepolia.basescan.org/tx/${h}`,
     explorerAddress: (a) => `https://sepolia.basescan.org/address/${a}`,
-    defaultRpc: "https://sepolia.base.org",
+    // The foundation endpoint limits log reads to 200 blocks; that cannot
+    // keep multiple accounts caught up within a bounded alarm budget.
+    defaultRpc: "https://base-sepolia-rpc.publicnode.com",
   },
   base: {
     id: "base",

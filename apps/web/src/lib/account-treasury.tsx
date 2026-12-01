@@ -22,6 +22,9 @@ export function AccountTreasury({
   readOnly: boolean;
 }) {
   const inFlight = useRef(false);
+  const previewInFlight = useRef(false);
+  const onChangedRef = useRef(onChanged);
+  onChangedRef.current = onChanged;
   const treasury = workspaces.find((w) => w.isDefault),
     targets = workspaces.filter((w) => !w.isDefault);
   const [transferSource, setTransferSource] = useState("");
@@ -38,17 +41,33 @@ export function AccountTreasury({
   const [preview, setPreview] = useState<PreviewTreasuryProfile | null | false>(null),
     [previewError, setPreviewError] = useState("");
   const loadPreview = useCallback(async () => {
-    const response = await gFetch("/v1/guardian/preview/treasury");
-    if (response.status === 404) {
-      setPreview(false);
-      return;
+    if (previewInFlight.current) return;
+    previewInFlight.current = true;
+    try {
+      const response = await gFetch("/v1/guardian/preview/treasury");
+      if (response.status === 404) {
+        setPreview(false);
+        return;
+      }
+      const value = previewTreasurySchema.parse(await workspaceJson(response));
+      setPreview(value);
+      setPreviewError("");
+      if (value.sync?.creditedCount) await onChangedRef.current();
+    } finally {
+      previewInFlight.current = false;
     }
-    const value = previewTreasurySchema.parse(await workspaceJson(response));
-    setPreview(value);
-    setPreviewError("");
   }, [gFetch]);
   useEffect(() => {
-    void loadPreview().catch((e) => setPreviewError(e.message));
+    const refresh = () => {
+      if (!document.hidden) void loadPreview().catch((e) => setPreviewError(e.message));
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 20000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [loadPreview]);
   if (!treasury || readOnly) return null;
   if (previewError)

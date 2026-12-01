@@ -44,7 +44,6 @@ import { ConsoleCommandPalette } from "../../lib/command-palette";
 import { toast } from "../../lib/toast";
 import { useStepUp } from "../../lib/step-up";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Sidebar, SidebarFolder, SidebarItem } from "@/components/ui/sidebar";
 import { RailQuietClock } from "../../lib/quiet-hours-clock";
@@ -868,6 +867,10 @@ export default function Console() {
   const refreshAll = useCallback(async () => {
     await Promise.all([refreshFast(), refreshSlow()]);
   }, [refreshFast, refreshSlow]);
+  const loadWorkspaces = workspaceState.load;
+  const refreshWallets = useCallback(async () => {
+    await Promise.all([loadWorkspaces(), refreshAll()]);
+  }, [loadWorkspaces, refreshAll]);
 
   useEffect(() => {
     if (!session) return;
@@ -1516,6 +1519,7 @@ export default function Console() {
                 )}
                 {view === "overview" && (
                   <MinimalOverview
+                    balanceError={workspaceState.error}
                     testnetPreview={setup?.previewTestnet === true}
                     org={org}
                     gFetch={
@@ -1530,7 +1534,7 @@ export default function Console() {
                           current={workspaceState.current}
                           onSelect={workspaceState.choose}
                           gFetch={gFetch}
-                          onChanged={workspaceState.load}
+                          onChanged={refreshWallets}
                           readOnly={readOnly}
                         />
                       ) : (
@@ -1546,7 +1550,7 @@ export default function Console() {
                     workspace={workspaceState.current}
                     workspaces={workspaceState.items}
                     gFetch={gFetch}
-                    onChanged={workspaceState.load}
+                    onChanged={refreshWallets}
                     readOnly={readOnly}
                     initialTab={tabHint ?? undefined}
                     onTabChange={setTabHint}
@@ -1554,13 +1558,14 @@ export default function Console() {
                 )}
                 {view === "treasury" && workspaceState.current && (
                   <WorkspaceFunds
+                    balanceError={workspaceState.error}
                     testnetPreview={setup?.previewTestnet === true}
                     key={workspaceState.current.id}
                     initialTab={tabHint ?? undefined}
                     workspace={workspaceState.current}
                     workspaces={workspaceState.items}
                     gFetch={gFetch}
-                    onChanged={workspaceState.load}
+                    onChanged={refreshWallets}
                     readOnly={readOnly || org?.actor?.role === "approver"}
                     onNavigate={(v, t) => setView(v as View, t)}
                   />
@@ -1572,7 +1577,13 @@ export default function Console() {
                   <MinimalBilling
                     testnetPreview={setup?.previewTestnet === true}
                     sections={{
-                      transactions: <FinancialActivity journals={journals} />,
+                      transactions: (
+                        <FinancialActivity
+                          journals={journals}
+                          workspaces={workspaceState.items.filter((w) => w.orgId === session.orgId)}
+                          network={setup?.previewTestnet ? "base-sepolia" : undefined}
+                        />
+                      ),
                       ...((org?.actor?.role === "owner" || session.guardianKey) &&
                       workspaceState.current
                         ? {
@@ -1593,7 +1604,7 @@ export default function Console() {
                           key={session.orgId}
                           workspaces={workspaceState.items.filter((w) => w.orgId === session.orgId)}
                           gFetch={gFetch}
-                          onChanged={workspaceState.load}
+                          onChanged={refreshWallets}
                           readOnly={readOnly}
                         />
                       ) : (

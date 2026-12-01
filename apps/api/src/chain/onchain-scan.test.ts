@@ -226,6 +226,57 @@ describe("readVaultOnchain", () => {
 });
 
 describe("deposit crediting with a per-vault cursor", () => {
+  it("credits today's deposit during a multi-million-block backlog without skipping or double-crediting history", async () => {
+    const org = store.createOrg("Recent first", 0n);
+    const vault = store.getVaultAddress(org.id)! as `0x${string}`;
+    const head = 3_000_000n;
+    store.setOnchainScanCursor(org.id, "base-sepolia", vault, 1000n);
+    const logs: Log[] = [
+      {
+        args: { from: FROM, to: vault, value: 20_000_000n },
+        transactionHash: hash(700),
+        logIndex: 0,
+        blockNumber: head - 50n,
+      },
+      {
+        args: { from: FROM, to: vault, value: 15_000_000n },
+        transactionHash: hash(701),
+        logIndex: 2,
+        blockNumber: 1100n,
+      },
+    ];
+    const rpc = mockRpc({ head, cap: 200, usdc: 35_000_000n, logs });
+    const first = await sync.syncOrgOnchainDeposits(org.id, { client: rpc.client, maxLogCalls: 4 });
+    assert.equal(first.newly.length, 2);
+    assert.equal(first.ledgerAvailableUsdc, "35");
+    assert.equal(first.snap.recentScannedThrough, String(head - deposits.CONFIRMATIONS));
+    assert.equal(first.snap.scanIncomplete, true);
+    assert.equal(
+      store.getOnchainScanCursor(org.id, "base-sepolia", vault),
+      1600n,
+      "recent read cannot skip the historical gap",
+    );
+    const repeat = await sync.syncOrgOnchainDeposits(org.id, {
+      client: rpc.client,
+      maxLogCalls: 4,
+    });
+    assert.equal(repeat.newly.length, 0);
+    assert.equal(repeat.ledgerAvailableUsdc, "35");
+    assert.equal(store.listOnchainDeposits(org.id).length, 2);
+    assert.equal(rpc.calls.getLogs.length, 8, "both passes stay within four calls");
+  });
+  it("rejects an RPC on the wrong network before reading or crediting deposits", async () => {
+    const org = store.createOrg("Wrong chain", 0n);
+    const rpc = mockRpc({ head: 1000n, usdc: 20_000_000n });
+    const result = await sync.syncOrgOnchainDeposits(org.id, {
+      client: { ...rpc.client, getChainId: async () => 80002 },
+    });
+    assert.equal(result.ok, false);
+    assert.match(result.error!, /network mismatch/);
+    assert.equal(result.newly.length, 0);
+    assert.equal(rpc.calls.getLogs.length, 0);
+    assert.equal(store.listOnchainDeposits(org.id).length, 0);
+  });
   it("credits a deposit once, then scans only new blocks", async () => {
     const org = store.createOrg("Cursor Co", 0n);
     const vault = store.getVaultAddress(org.id)! as `0x${string}`;

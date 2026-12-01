@@ -29,6 +29,39 @@ function setup() {
   const travel = createWorkspace(org.id, "Travel", crypto.randomUUID());
   return { org, general: viewWorkspace(org.id, String(general.id)), travel };
 }
+test("allocations increase workspace funds without raising its daily spending limit", () => {
+  const { org, general, travel } = setup();
+  setCard(org.id, travel.id, { limitUsdc: "1000", periodLimits: { day: "20" } });
+  allocateWorkspace(org.id, general.id, travel.id, "45", crypto.randomUUID());
+  allocateWorkspace(org.id, general.id, travel.id, "20", crypto.randomUUID());
+  let w = viewWorkspace(org.id, travel.id);
+  assert.equal(w.balance.availableUsdc, "65");
+  assert.equal(w.card.remainingUsdc, "20");
+  allocateWorkspace(org.id, general.id, travel.id, "20", crypto.randomUUID());
+  w = viewWorkspace(org.id, travel.id);
+  assert.equal(w.balance.availableUsdc, "85");
+  assert.equal(w.card.remainingUsdc, "20");
+  assert.equal(viewWorkspace(org.id, general.id).balance.availableUsdc, "15");
+  setCard(org.id, travel.id, { status: "frozen" });
+  assert.equal(viewWorkspace(org.id, travel.id).card.remainingUsdc, "0");
+  assert.equal(viewWorkspace(org.id, travel.id).balance.availableUsdc, "85");
+});
+test("a reservation awaiting its ledger hold reduces available card capacity and a release restores it", () => {
+  const { org, general } = setup();
+  setCard(org.id, general.id, { limitUsdc: "1000" });
+  const connection = connectAgent(org.id, general.id, {
+    name: "Buyer",
+    pay: true,
+    ttlHours: 24,
+    key: crypto.randomUUID(),
+  });
+  assert.equal(reserveCard(connection.agentId, "awaiting-ledger", 25_000_000n, "pay"), true);
+  const reserved = viewWorkspace(org.id, general.id);
+  assert.equal(reserved.balance.availableUsdc, "100");
+  assert.equal(reserved.card.remainingUsdc, "75");
+  finishCardReservation("awaiting-ledger", "released");
+  assert.equal(viewWorkspace(org.id, general.id).card.remainingUsdc, "100");
+});
 test("tool selection is enforced before reservations and fails closed on corrupt rules", () => {
   const { org, general } = setup();
   setCard(org.id, general.id, { limitUsdc: "20" });

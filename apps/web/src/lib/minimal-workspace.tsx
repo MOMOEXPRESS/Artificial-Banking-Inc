@@ -15,6 +15,7 @@ type Props = {
   walletPicker?: ReactNode;
   gFetch?: Fetcher;
   testnetPreview?: boolean;
+  balanceError?: string;
 };
 const usd = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
@@ -27,6 +28,7 @@ export function MinimalOverview({
   workspace,
   walletPicker,
   testnetPreview = false,
+  balanceError,
 }: Props) {
   const agents = workspace
       ? workspace.connections.map((c) => ({
@@ -47,6 +49,11 @@ export function MinimalOverview({
         <h1>Overview</h1>
         {testnetPreview && <p>Preview · Base Sepolia · Test funds only.</p>}
       </header>
+      {balanceError && (
+        <p role="status" className="minimal-note">
+          {balanceError}
+        </p>
+      )}
       <div className="reference-overview-grid">
         <section className="reference-start">
           <h2>Get started</h2>

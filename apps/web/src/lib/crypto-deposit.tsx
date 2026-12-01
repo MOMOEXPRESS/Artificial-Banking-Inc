@@ -93,6 +93,8 @@ export function CryptoDeposit({
           Send only <strong>{data.asset.symbol}</strong> on <strong>{data.asset.network}</strong>.
           The network must match in your sending wallet.
           {data.asset.symbol === "USDC" && " Use native USDC, not USDC.e."}
+          {data.asset.id === "base-sepolia:usdc" &&
+            " In your faucet, select USDC and Base Sepolia (chain ID 84532). Polygon Amoy and Ethereum Sepolia are different networks."}
         </span>
       </p>
       <div className="abi-deposit-destination" aria-busy={busy}>
@@ -156,7 +158,7 @@ export function CryptoDeposit({
       </div>
       <p className="abi-deposit-caption">
         {data.asset.testnet
-          ? "Test funds have no monetary value. Refresh after the deposit confirms to update the account ledger."
+          ? "Test funds have no monetary value. Confirmed deposits are checked automatically; you can also refresh the balance."
           : "Your account balance updates after the deposit is confirmed on-chain. Mainnet deposits and the testnet agent allowance remain separate."}
       </p>
       <details className="abi-deposit-details">

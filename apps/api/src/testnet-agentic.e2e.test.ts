@@ -17,6 +17,7 @@ Object.assign(process.env, {
   ABI_PUBLIC_API_URL: "https://api.abi.test",
   ABI_PREVIEW_TESTNET: "1",
   CHAIN: "base-sepolia",
+  CHAIN_RPC_URL: "http://127.0.0.1:9",
 });
 const { store, sellerStore } = await import("./store.js");
 const { app } = await import("./index.js");

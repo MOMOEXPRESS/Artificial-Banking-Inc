@@ -15,6 +15,29 @@ export const previewTreasurySchema = z.object({
   network: z.literal("Base Sepolia"),
   availableUsdc: z.string().regex(/^[0-9]+([.][0-9]{1,6})?$/),
   explorerAddress: z.string().url(),
+  sync: z
+    .object({
+      status: z.enum(["current", "backfilling", "partial", "unavailable"]),
+      creditedCount: z.number().int().nonnegative(),
+      onchainUsdc: z
+        .string()
+        .regex(/^\d+(\.\d{1,6})?$/)
+        .nullable(),
+      expectedOnchainUsdc: z
+        .string()
+        .regex(/^-?\d+(\.\d{1,6})?$/)
+        .optional(),
+      historicalAdjustmentUsdc: z
+        .string()
+        .regex(/^-?\d+(\.\d{1,6})?$/)
+        .optional(),
+      scannedThrough: z.string().nullable(),
+      recentScannedThrough: z.string().nullable(),
+      head: z.string().nullable(),
+      message: z.string().nullable(),
+      observedAt: z.string(),
+    })
+    .optional(),
   asset: z.object({
     id: z.literal("base-sepolia:usdc"),
     symbol: z.literal("USDC"),
@@ -119,12 +142,14 @@ export function PreviewTestTreasury({
     explorerAddress: profile.explorerAddress,
   };
   const sourceWorkspace = workspaces.find((w) => w.id === source);
-  const sourceAvailable = sourceWorkspace?.isDefault
-    ? profile.availableUsdc
-    : (sourceWorkspace?.balance.availableUsdc ?? "0");
+  // The card, picker and allocation form share the same workspace snapshot.
+  // The receiving profile supplies chain/address status, not a second balance cache.
+  const treasuryAvailable =
+    workspaces.find((w) => w.isDefault)?.balance.availableUsdc ?? profile.availableUsdc;
+  const sourceAvailable = sourceWorkspace?.balance.availableUsdc ?? "0";
   const labelFor = (id: string) =>
     workspaces.find((w) => w.id === id)?.isDefault
-      ? "Account treasury"
+      ? `Account treasury (${workspaces.find((w) => w.id === id)?.name})`
       : (workspaces.find((w) => w.id === id)?.name ?? "Workspace");
   const balancesKnown = workspaces.every(
     (w) =>
@@ -150,11 +175,21 @@ export function PreviewTestTreasury({
         <div className="abi-treasury-balance">
           <span>Available to allocate</span>
           <strong>
-            {display(micro(profile.availableUsdc))}
+            {display(micro(treasuryAvailable))}
             <small>USDC</small>
           </strong>
         </div>
         <dl className="abi-treasury-breakdown">
+          <div>
+            <dt>On-chain treasury</dt>
+            <dd>
+              {profile.sync?.onchainUsdc != null
+                ? `${display(micro(profile.sync.onchainUsdc))} USDC`
+                : profile.sync
+                  ? "Unavailable"
+                  : "Checking chain…"}
+            </dd>
+          </div>
           <div>
             <dt>Allocated to workspaces</dt>
             <dd>{balancesKnown ? `${display(allocated)} USDC` : "Unavailable"}</dd>
@@ -163,11 +198,39 @@ export function PreviewTestTreasury({
             <dt>Reserved across account</dt>
             <dd>{balancesKnown ? `${display(held)} USDC` : "Unavailable"}</dd>
           </div>
+          {profile.sync?.historicalAdjustmentUsdc &&
+            profile.sync.historicalAdjustmentUsdc !== "0" && (
+              <div>
+                <dt>Historical test adjustment</dt>
+                <dd>{profile.sync.historicalAdjustmentUsdc} USDC</dd>
+              </div>
+            )}
         </dl>
+        {profile.sync?.historicalAdjustmentUsdc &&
+          profile.sync.historicalAdjustmentUsdc !== "0" && (
+            <p className="minimal-note">
+              {profile.sync.historicalAdjustmentUsdc.startsWith("-")
+                ? "Earlier simulated credits increased the recorded balance without adding on-chain funds."
+                : "Earlier simulated payments reduced the recorded balance without moving those funds on-chain."}{" "}
+              This is a historical test adjustment, not another deposit.
+            </p>
+          )}
         <p className="minimal-note">
           One account treasury. Each workspace spends only its allocated funds, within its limits
           and approvals.
         </p>
+        {profile.sync && (
+          <p role="status" className="minimal-note">
+            {profile.sync.status === "current"
+              ? "Deposits synced with Base Sepolia."
+              : profile.sync.status === "backfilling"
+                ? profile.sync.recentScannedThrough
+                  ? "Recent deposits synced. Earlier history is still catching up."
+                  : "Deposit history is catching up. Confirmed funds will appear as they are indexed."
+                : "Deposit sync is temporarily unavailable. The last ledger balance is shown; new deposits may be delayed."}{" "}
+            Checked {new Date(profile.sync.observedAt).toLocaleTimeString()}.
+          </p>
+        )}
       </header>
       <div className="abi-funding-columns">
         <section className="abi-funding-receive" aria-labelledby="treasury-deposit-title">
@@ -291,7 +354,8 @@ export function PreviewTestTreasury({
           </form>
           <p className="minimal-note">
             Funds stay in the account’s on-chain treasury. An allocation changes which workspace can
-            spend them.
+            spend them. General uses the account treasury balance; it is not a second balance to
+            fund.
           </p>
         </section>
       </div>

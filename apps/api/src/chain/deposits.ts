@@ -56,7 +56,11 @@ const learnedRange = new Map<string, bigint>();
 
 export function logRangeFor(rpc: string): bigint {
   const learned = learnedRange.get(rpc);
-  const configured = envRange();
+  const configured = process.env.CHAIN_LOG_RANGE?.trim()
+    ? envRange()
+    : rpc === "https://base-sepolia-rpc.publicnode.com"
+      ? 50_000n
+      : DEFAULT_LOG_RANGE;
   return learned !== undefined && learned < configured ? learned : configured;
 }
 
@@ -88,6 +92,8 @@ export function logRangeLimitFromError(e: unknown): bigint | null {
   }
   const msg = parts.join(" | ").toLowerCase();
   const stated =
+    /(?:maximum|max) block range[:\s]+(\d+)/.exec(msg) ??
+    /ranges over (\d+) blocks/.exec(msg) ??
     /limited to (?:a )?(\d+)(?: block)? range/.exec(msg) ??
     /block range (?:is )?(?:limited to|too large[^\d]*|exceeds?[^\d]*)(\d+)/.exec(msg) ??
     /(?:max(?:imum)?|up to) (\d+) blocks?/.exec(msg);
@@ -141,9 +147,13 @@ export type OnchainVaultSnapshot = {
   scannedThrough: string | null;
   /** True when the scan stopped at its call budget before reaching the safe head. */
   scanIncomplete: boolean;
+  /** Latest confirmed window, independent of the historical backfill cursor. */
+  recentScannedThrough?: string;
 };
 
 export type ReadVaultOptions = {
+  /** Reserve a log call for current deposits when historical scanning is behind. */
+  includeRecent?: boolean;
   /**
    * Skip the log scan entirely (balances only). Gas monitor, backing sweep and
    * the rotation guard only need balances.
@@ -159,6 +169,7 @@ export type ReadVaultOptions = {
 
 /** The subset of a viem PublicClient this module uses (lets tests mock the RPC). */
 export type VaultReadClient = {
+  getChainId?: () => Promise<number>;
   getBlockNumber: () => Promise<bigint>;
   readContract: (args: {
     address: Address;
@@ -185,6 +196,8 @@ function clientFor(cfg: ChainConfig): VaultReadClient {
 }
 
 type TransferLog = {
+  removed?: boolean;
+  address?: Address;
   args: { from?: Address; to?: Address; value?: bigint };
   transactionHash: Hex | null;
   logIndex: number | null;
@@ -344,6 +357,13 @@ export async function readVaultOnchain(
     if (cached && Date.now() - cached.at < BALANCE_CACHE_MS) {
       ({ latest, balance, ethBal } = cached);
     } else {
+      // Real RPC clients must identify the configured network before a log can
+      // credit its ledger. Optional only for existing isolated test adapters.
+      if (client.getChainId) {
+        if (!tryTakeRpc()) throw new Error(RPC_BUDGET_EXHAUSTED);
+        if ((await client.getChainId()) !== cfg.chainId)
+          throw new Error("Deposit RPC network mismatch");
+      }
       if (!tryTakeRpc(3)) throw new Error(RPC_BUDGET_EXHAUSTED);
       [latest, balance, ethBal] = await Promise.all([
         client.getBlockNumber(),
@@ -400,6 +420,23 @@ export async function readVaultOnchain(
     };
   }
 
+  const maxCalls = Math.max(1, opts.maxLogCalls ?? DEFAULT_LOG_CALLS);
+  const span = logRangeFor(rpc);
+  const needsRecent =
+    opts.includeRecent && maxCalls >= 2 && safeHead - from + 1n > span * BigInt(maxCalls);
+  // Keep the historical cursor contiguous. A recent-window read must never
+  // advance it past a gap, even if it already credited a newer transaction.
+  const recent = needsRecent
+    ? await scanTransferLogs({
+        client,
+        rpc,
+        usdc: cfg.usdc,
+        vault,
+        from: safeHead >= span ? safeHead - span + 1n : 0n,
+        to: safeHead,
+        maxCalls: 1,
+      })
+    : undefined;
   const scan = await scanTransferLogs({
     client,
     rpc,
@@ -407,11 +444,37 @@ export async function readVaultOnchain(
     vault,
     from,
     to: safeHead,
-    maxCalls: Math.max(1, opts.maxLogCalls ?? DEFAULT_LOG_CALLS),
+    maxCalls: maxCalls - (recent?.calls ?? 0),
   });
 
-  const transfers: DetectedTransfer[] = scan.logs
-    .filter((log) => log.transactionHash)
+  const seen = new Set<string>();
+  const transfers: DetectedTransfer[] = [...scan.logs, ...(recent?.logs ?? [])]
+    .filter((log) => {
+      const key = `${log.transactionHash}:${log.logIndex}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .filter(
+      (log) =>
+        !log.removed &&
+        !!log.transactionHash &&
+        /^0x[\da-fA-F]{64}$/.test(log.transactionHash) &&
+        log.logIndex !== null &&
+        Number.isSafeInteger(log.logIndex) &&
+        log.logIndex >= 0 &&
+        log.blockNumber !== null &&
+        log.blockNumber <= safeHead &&
+        ((log.blockNumber >= from && log.blockNumber <= scan.through) ||
+          (recent?.complete &&
+            log.blockNumber >= (safeHead >= span ? safeHead - span + 1n : 0n))) &&
+        (!log.address || log.address.toLowerCase() === cfg.usdc.toLowerCase()) &&
+        !!log.args.from &&
+        /^0x[\da-fA-F]{40}$/.test(log.args.from) &&
+        log.args.to?.toLowerCase() === vault.toLowerCase() &&
+        typeof log.args.value === "bigint" &&
+        log.args.value > 0n,
+    )
     .map((log) => {
       const value = log.args.value ?? 0n;
       const hash = log.transactionHash!;
@@ -433,8 +496,9 @@ export async function readVaultOnchain(
     transfers,
     scannedFromBlock: from.toString(),
     scannedToBlock: scan.through >= from ? scan.through.toString() : (from - 1n).toString(),
-    logsOk: !scan.error,
-    ...(scan.error ? { logsError: scan.error } : {}),
+    logsOk: !scan.error && !recent?.error,
+    ...(scan.error || recent?.error ? { logsError: scan.error || recent?.error } : {}),
+    ...(recent?.complete ? { recentScannedThrough: recent.through.toString() } : {}),
     scannedThrough: scan.through >= from ? scan.through.toString() : null,
     scanIncomplete: !scan.complete && !scan.error,
   };

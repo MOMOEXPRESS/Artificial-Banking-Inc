@@ -249,6 +249,8 @@ export function viewWorkspace(orgId: string, workspaceId: string) {
     usage = cardUsage(w);
   const available = map.get(accounts.availableId)?.balanceMicro ?? 0n,
     held = map.get(accounts.heldId)?.balanceMicro ?? 0n;
+  const uncoveredPending = usage.pending > held ? usage.pending - held : 0n;
+  const spendable = available > uncoveredPending ? available - uncoveredPending : 0n;
   const limit = w.limit_micro === null ? null : BigInt(String(w.limit_micro));
   let remaining =
     limit === null ? available : limit > usage.committed ? limit - usage.committed : 0n;
@@ -284,7 +286,13 @@ export function viewWorkspace(orgId: string, workspaceId: string) {
       allowRecurring: !!w.allow_recurring,
       spentUsdc: formatMicroToUsdc(usage.spent),
       pendingUsdc: formatMicroToUsdc(usage.pending),
-      remainingUsdc: formatMicroToUsdc(remaining < available ? remaining : available),
+      remainingUsdc: formatMicroToUsdc(
+        w.card_status !== "active" || store.getOrg(orgId)?.status !== "active"
+          ? 0n
+          : remaining < spendable
+            ? remaining
+            : spendable,
+      ),
       inheritedLimits: limit === null,
       services: cardServices(String(w.card_id)),
       periodLimits: Object.fromEntries(

@@ -1,4 +1,5 @@
 import { recordNotification } from "./notifications.js";
+import { syncDepositsForBalanceRead } from "./chain/sync-deposits.js";
 import { accountTreasuryView, allocateAccountTreasury } from "./account-treasury.js";
 import {
   workspaceGovernance,
@@ -66,19 +67,30 @@ export function registerWorkspaceRoutes(
     ) => { orgId: string; agentId: string; scopes: string[]; sessionId?: string } | null;
   },
 ) {
-  app.get("/v1/account/workspaces", (req, res) => {
-    const me = currentUser(req);
-    if (!me) return res.status(401).json({ error: { code: "UNAUTHORIZED" } });
-    const workspaces = store.listMembershipsForUser(me.user.id).flatMap((m) =>
-      ensureWorkspaces(m.orgId)
-        .filter((w) => canUseWorkspace(m.orgId, String(w.id), m.role, me.user.id))
-        .map((w) => ({
-          ...viewWorkspace(m.orgId, String(w.id)),
-          wallet: m.role === "owner" ? managedWalletSummary(m.orgId, String(w.id)) : undefined,
-          role: m.role,
-        })),
-    );
-    return res.json({ workspaces });
+  app.get("/v1/account/workspaces", (req, res, next) => {
+    void (async () => {
+      const me = currentUser(req);
+      if (!me) return res.status(401).json({ error: { code: "UNAUTHORIZED" } });
+      const active = store
+        .listMembershipsForUser(me.user.id)
+        .find((m) => m.orgId === req.header("x-abi-org") && m.role === "owner");
+      const sync = active ? await syncDepositsForBalanceRead(active.orgId) : undefined;
+      const workspaces = store.listMembershipsForUser(me.user.id).flatMap((m) =>
+        ensureWorkspaces(m.orgId)
+          .filter((w) => canUseWorkspace(m.orgId, String(w.id), m.role, me.user.id))
+          .map((w) => ({
+            ...viewWorkspace(m.orgId, String(w.id)),
+            wallet: m.role === "owner" ? managedWalletSummary(m.orgId, String(w.id)) : undefined,
+            role: m.role,
+          })),
+      );
+      return res.json({
+        workspaces,
+        depositSync: sync
+          ? { ok: sync.ok && !sync.logsError, backfillPending: sync.snap.scanIncomplete }
+          : undefined,
+      });
+    })().catch(next);
   });
   const route = (
     fn: (org: OrgRow, req: express.Request, res: express.Response) => unknown,
@@ -253,8 +265,12 @@ export function registerWorkspaceRoutes(
   );
   app.get(
     "/v1/guardian/workspaces",
-    route((org, _req, res) =>
-      res.json({
+    route(async (org, _req, res) => {
+      const sync = await syncDepositsForBalanceRead(org.id);
+      return res.json({
+        depositSync: sync
+          ? { ok: sync.ok && !sync.logsError, backfillPending: sync.snap.scanIncomplete }
+          : undefined,
         workspaces: ensureWorkspaces(org.id)
           .filter((w) =>
             canUseWorkspace(
@@ -266,8 +282,8 @@ export function registerWorkspaceRoutes(
             ),
           )
           .map((w) => viewWorkspace(org.id, String(w.id))),
-      }),
-    ),
+      });
+    }),
   );
   app.post(
     "/v1/guardian/workspaces",

@@ -19,6 +19,7 @@ type Props = {
   readOnly: boolean;
   initialTab?: string;
   testnetPreview?: boolean;
+  balanceError?: string;
 };
 export function WorkspaceSwitcher({
   items,
@@ -146,6 +147,7 @@ export function WorkspaceFunds({
   readOnly,
   initialTab,
   testnetPreview = false,
+  balanceError,
 }: Props) {
   const [tab, setTab] = useState(
     initialTab === "settings" ? "settings" : initialTab === "activity" ? "activity" : "keys",
@@ -176,13 +178,30 @@ export function WorkspaceFunds({
   }
   return (
     <section className="minimal-page abi-card-detail">
+      {balanceError && (
+        <p role="status" className="minimal-note">
+          {balanceError}
+        </p>
+      )}
       <div className="abi-card-overview">
         <LiquidWalletCard name={w.name} network="Workspace allocation" currency="USDC" />
         <header className="abi-card-summary">
           <h1>{w.name} card</h1>
           <strong>
-            {w.card.remainingUsdc} <span>USDC available for agents</span>
+            {w.balance.availableUsdc}{" "}
+            <span>USDC {w.isDefault ? "in account treasury" : "allocated"}</span>
           </strong>
+          <p>
+            <strong>{w.card.remainingUsdc} USDC</strong> available for agents within spending
+            limits.
+          </p>
+          {w.card.periodLimits?.day && (
+            <p className="minimal-note">
+              Daily limit: {w.card.periodLimits.day.limitUsdc} USDC ·{" "}
+              {w.card.periodLimits.day.remainingUsdc} USDC remaining today. Adding funds does not
+              change this limit.
+            </p>
+          )}
           <p>
             {w.card.spentUsdc} spent · {w.card.pendingUsdc} reserved · {w.card.status}
           </p>

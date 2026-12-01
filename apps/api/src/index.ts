@@ -128,6 +128,7 @@ import { registerConnectionRoutes } from "./routes/connection-routes.js";
 import { registerTreasuryRoutes } from "./routes/treasury-routes.js";
 import { registerRemoteMcp } from "./remote-mcp.js";
 import { unrefTimer } from "./platform/timers.js";
+import { syncOrgOnchainDeposits } from "./chain/sync-deposits.js";
 
 // Validate env before wiring routes. Tests set process.env, then import this
 // module — so this runs with the test env already applied.
@@ -682,14 +683,12 @@ function guardianRoute(
         req.body?.role === "approver" ||
         req.body?.maxApproveUsdc !== undefined
       )
-        return res
-          .status(403)
-          .json({
-            error: {
-              code: "OWNER_REQUIRED",
-              message: "Only an owner can change payment approval access.",
-            },
-          });
+        return res.status(403).json({
+          error: {
+            code: "OWNER_REQUIRED",
+            message: "Only an owner can change payment approval access.",
+          },
+        });
     }
     if (
       opts?.ownerOnly &&
@@ -918,6 +917,7 @@ app.get(
             message: "The execution treasury could not be verified. No deposit address is offered.",
           },
         });
+      const deposits = await syncOrgOnchainDeposits(org.id, { maxLogCalls: 4 });
       res.json({
         preview: true,
         network: chain.name,
@@ -933,6 +933,24 @@ app.get(
         },
         explorerAddress: chain.explorerAddress(wallet.address),
         protocols: ["x402-v2", "mpp-evm"],
+        sync: {
+          status: !deposits.ok
+            ? "unavailable"
+            : deposits.logsError
+              ? "partial"
+              : deposits.snap.scanIncomplete
+                ? "backfilling"
+                : "current",
+          creditedCount: deposits.newly.length,
+          onchainUsdc: deposits.ok ? deposits.snap.onchainBalanceUsdc : null,
+          expectedOnchainUsdc: formatMicroToUsdc(store.expectedOnchainMicro(org.id)),
+          historicalAdjustmentUsdc: formatMicroToUsdc(-store.getUnbackedMicro(org.id)),
+          scannedThrough: deposits.snap.scannedThrough,
+          recentScannedThrough: deposits.snap.recentScannedThrough ?? null,
+          head: deposits.ok ? deposits.snap.blockNumber : null,
+          message: deposits.error ?? deposits.logsError ?? null,
+          observedAt: new Date().toISOString(),
+        },
         availableUsdc: formatMicroToUsdc(
           store.getAccountMap(org.id).get(`org:${org.id}:available`)?.balanceMicro ?? 0n,
         ),

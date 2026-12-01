@@ -298,7 +298,7 @@ export function describeEvent(kind: string, raw: unknown): Described {
       return {
         title: `Deposit received${amount ? ` · ${amount}` : ""}`,
         body: join(str(d.asset), str(d.txHash)),
-        link: "treasury",
+        link: "billing",
         severity: "ok",
       };
     case "treasury.recovery":

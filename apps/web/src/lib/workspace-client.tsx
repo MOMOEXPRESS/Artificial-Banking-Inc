@@ -54,19 +54,28 @@ export function useWorkspaces(
     [error, setError] = useState("");
   const itemsRef = useRef<Workspace[]>([]);
   const selectedRef = useRef("");
+  const scopeRef = useRef(orgId);
+  scopeRef.current = orgId;
+  const requestId = useRef(0);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
   const load = useCallback(async () => {
     if (!orgId) return;
+    const request = ++requestId.current;
     const data = await workspaceJson(
       await fetcher(sessionMode ? "/v1/account/workspaces" : "/v1/guardian/workspaces"),
     );
     const list = data.workspaces as Workspace[];
+    if (scopeRef.current !== orgId || request !== requestId.current) return;
     if (!Array.isArray(list) || !list.length)
       throw new Error("No workspace is available. Contact the account owner.");
     itemsRef.current = list;
     setItems(list);
-    setError("");
+    setError(
+      data.depositSync?.ok === false
+        ? "Deposit sync is unavailable. The last recorded balances are shown."
+        : "",
+    );
     const saved =
       typeof localStorage !== "undefined" ? localStorage.getItem(`abi_workspace:${orgId}`) : null;
     const next =
@@ -94,10 +103,20 @@ export function useWorkspaces(
   }, [load, orgId]);
   useEffect(() => {
     const refresh = () => {
-      void load().catch((e) => setError(e.message));
+      if (document.hidden) return;
+      const scope = scopeRef.current;
+      void load().catch((e) => {
+        if (scopeRef.current === scope) setError(e.message);
+      });
     };
     window.addEventListener("abi:wallet-changed", refresh);
-    return () => window.removeEventListener("abi:wallet-changed", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    const timer = window.setInterval(refresh, 15000);
+    return () => {
+      window.removeEventListener("abi:wallet-changed", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      window.clearInterval(timer);
+    };
   }, [load]);
   const choose = useCallback((workspaceId: string) => {
     const w = itemsRef.current.find((item) => item.id === workspaceId);

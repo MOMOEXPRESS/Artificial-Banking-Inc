@@ -10,6 +10,7 @@ import { rotate, rotationStart, saveRotation } from "../jobs/rotation.js";
 import { store } from "../store.js";
 import { recordObs } from "../platform/observability.js";
 import { emitEvent } from "../webhooks.js";
+import { previewTestnetEnabled } from "../preview-testnet.js";
 
 export type CreditedDeposit = {
   txHash: string;
@@ -37,6 +38,31 @@ export type SyncDepositsOptions = {
   client?: ReadVaultOptions["client"];
 };
 
+const readSyncs = new Map<
+  string,
+  { at: number; pending: boolean; task: Promise<SyncDepositsResult> }
+>();
+/** Console balance polling also detects deposits; coalesce per account, never all tenants. */
+export async function syncDepositsForBalanceRead(orgId: string) {
+  if (!previewTestnetEnabled()) return undefined;
+  const key = `${orgId}:${store.getVaultAddress(orgId)}:${activeChain().id}`;
+  const existing = readSyncs.get(key);
+  if (existing && (existing.pending || Date.now() - existing.at < 20000)) return existing.task;
+  if (readSyncs.size > 1000) readSyncs.delete(readSyncs.keys().next().value!);
+  const task = syncOrgOnchainDeposits(orgId, { maxLogCalls: 4 });
+  const entry = { at: Date.now(), pending: true, task };
+  readSyncs.set(key, entry);
+  void task.then(
+    () => {
+      entry.pending = false;
+    },
+    () => {
+      entry.pending = false;
+    },
+  );
+  return task;
+}
+
 /**
  * Read the vault, scan Transfer-ins since this vault's cursor, credit any new
  * deposits, then advance the cursor to the last block fully scanned.
@@ -53,6 +79,7 @@ export async function syncOrgOnchainDeposits(
   const chain = activeChain().id;
   const cursor = vault ? store.getOnchainScanCursor(orgId, chain, vault) : undefined;
   const snap = await readVaultOnchain(vault, {
+    includeRecent: true,
     afterBlock: cursor,
     maxLogCalls: opts.maxLogCalls,
     client: opts.client,
@@ -96,6 +123,7 @@ export async function syncOrgOnchainDeposits(
         attrs: { txHash: t.txHash, amountUsdc: t.amountUsdc, network: snap.network },
       });
       emitEvent(orgId, "treasury.onchain_deposit", {
+        asset: "USDC",
         txHash: t.txHash,
         amountUsdc: t.amountUsdc,
         network: snap.network,
@@ -164,7 +192,7 @@ const DEPOSIT_SWEEP_MIN_GAP_MS = 20_000;
  * its log calls; orgs that do not fit this tick go first next tick.
  */
 const SWEEP_SUBREQUEST_BUDGET = Number(process.env.ABI_DEPOSIT_SWEEP_BUDGET ?? 30);
-const BALANCE_CALLS_PER_ORG = 3;
+const BALANCE_CALLS_PER_ORG = 4;
 const MIN_LOG_CALLS_PER_ORG = 1;
 const MAX_LOG_CALLS_PER_ORG = 4;
 
