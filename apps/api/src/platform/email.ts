@@ -17,7 +17,7 @@
 export type EmailProvider = "brevo" | "resend" | "smtp";
 
 export type EmailSendResult =
-  | { ok: true; provider: EmailProvider }
+  | { ok: true; provider: EmailProvider; messageId?: string }
   | { ok: false; error: string; code: "NOT_CONFIGURED" | "DELIVERY_FAILED" };
 
 export function resolveEmailProvider(): EmailProvider | null {
@@ -105,12 +105,12 @@ async function sendViaBrevo(input: {
     };
   }
   const from = parseFromAddress(fromAddress());
-  if (!from.email.includes("@")) {
+  if (!from.email.includes("@") || /@(?:resend\.dev|localhost)$/i.test(from.email)) {
     return {
       ok: false,
       code: "NOT_CONFIGURED",
       error:
-        "ABI_NOTIFY_EMAIL_FROM must be the Brevo-verified sender email (e.g. you@gmail.com or ABI <you@gmail.com>).",
+        "Email was not sent: ABI needs a verified Brevo sender address. Ask the account owner to update the email sender configuration.",
     };
   }
   try {
@@ -138,7 +138,12 @@ async function sendViaBrevo(input: {
       console.error("[abi.email] Brevo delivery failed:", message);
       return { ok: false, code: "DELIVERY_FAILED", error: message };
     }
-    return { ok: true, provider: "brevo" };
+    const receipt = (await response.json().catch(() => null)) as { messageId?: unknown } | null;
+    return {
+      ok: true,
+      provider: "brevo",
+      ...(typeof receipt?.messageId === "string" ? { messageId: receipt.messageId } : {}),
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error("[abi.email] Brevo delivery failed:", message);
@@ -177,7 +182,12 @@ async function sendViaResend(input: {
       console.error("[abi.email] Resend delivery failed:", message);
       return { ok: false, code: "DELIVERY_FAILED", error: message };
     }
-    return { ok: true, provider: "resend" };
+    const receipt = (await response.json().catch(() => null)) as { id?: unknown } | null;
+    return {
+      ok: true,
+      provider: "resend",
+      ...(typeof receipt?.id === "string" ? { messageId: receipt.id } : {}),
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error("[abi.email] Resend delivery failed:", message);

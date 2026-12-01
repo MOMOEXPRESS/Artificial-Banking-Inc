@@ -35,7 +35,8 @@ export function TeamSettingsPanel({
     [joining, setJoining] = useState(false),
     [email, setEmail] = useState(""),
     [role, setRole] = useState("member"),
-    [delivery, setDelivery] = useState("email"),
+    [sendEmail, setSendEmail] = useState(true),
+    [createLink, setCreateLink] = useState(false),
     [link, setLink] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -75,7 +76,14 @@ export function TeamSettingsPanel({
       setBusy(false);
     }
   }
+  function clearInviteResult() {
+    setLink("");
+    setError("");
+    setNotice("");
+  }
   async function invite() {
+    if (!sendEmail && !createLink) throw Error("Choose at least one delivery option.");
+    const delivery = sendEmail ? (createLink ? "both" : "email") : "link";
     const d = await read(
       await gFetch(`/v1/auth/orgs/${orgId}/invitations`, {
         method: "POST",
@@ -83,13 +91,21 @@ export function TeamSettingsPanel({
       }),
     );
     setLink(
-      d.invitationLink ??
-        (d.invitationToken
-          ? `${location.origin}/console?invite=${encodeURIComponent(d.invitationToken)}`
-          : ""),
+      createLink
+        ? (d.invitationLink ??
+            (d.invitationToken
+              ? `${location.origin}/console?invite=${encodeURIComponent(d.invitationToken)}`
+              : ""))
+        : "",
     );
     await load();
-    return d.emailSent ? "Invitation sent." : "Invitation link created for this email address.";
+    if (sendEmail && !d.emailSent) {
+      setError(d.emailError ?? "The invitation email could not be sent. Please try again.");
+      return createLink ? "Personal link created. The email was not sent." : undefined;
+    }
+    return sendEmail
+      ? `Invitation email sent to ${d.invitation.email}.${createLink ? " Your personal link is also ready." : ""}`
+      : "Personal invitation link created.";
   }
   return (
     <section className="account-team">
@@ -135,7 +151,7 @@ export function TeamSettingsPanel({
               </Button>
               <Button
                 onClick={() => {
-                  setLink("");
+                  clearInviteResult();
                   setDialog(true);
                 }}
               >
@@ -219,8 +235,7 @@ export function TeamSettingsPanel({
         ))}
         {!isSessionUser && (
           <p className="settings-note">
-            Sign in with a personal account to invite people to the team. Existing guardian approval
-            access remains below.
+            Sign in with a personal account to invite people to the team.
           </p>
         )}
       </section>
@@ -288,14 +303,17 @@ export function TeamSettingsPanel({
                 disabled={busy}
                 onChange={(e) => {
                   setEmail(e.target.value);
-                  setLink("");
+                  clearInviteResult();
                 }}
               />
             </label>
             <AllocationSelect
               label="Role"
               value={role}
-              onChange={setRole}
+              onChange={(value) => {
+                setRole(value);
+                clearInviteResult();
+              }}
               disabled={busy}
               options={[
                 { value: "member", label: "Member" },
@@ -304,18 +322,47 @@ export function TeamSettingsPanel({
               ]}
             />
             <p className="settings-note">{descriptions[role as keyof typeof descriptions]}</p>
-            <AllocationSelect
-              label="Delivery"
-              value={delivery}
-              onChange={setDelivery}
-              disabled={busy}
-              options={[
-                { value: "email", label: "Send email" },
-                { value: "link", label: "Create a personal link" },
-              ]}
-            />
-            <Button disabled={busy || !email || !orgId} type="submit">
-              {delivery === "email" ? "Send invitation" : "Create invitation link"}
+            <fieldset className="team-delivery-options" aria-describedby="team-delivery-help">
+              <legend>Delivery</legend>
+              <p id="team-delivery-help">Choose either option or both.</p>
+              <label className="team-delivery-choice">
+                <input
+                  type="checkbox"
+                  checked={sendEmail}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setSendEmail(e.target.checked);
+                    clearInviteResult();
+                  }}
+                />
+                <span>Send email</span>
+              </label>
+              <label className="team-delivery-choice">
+                <input
+                  type="checkbox"
+                  checked={createLink}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setCreateLink(e.target.checked);
+                    clearInviteResult();
+                  }}
+                />
+                <span>Create a personal link</span>
+              </label>
+            </fieldset>
+            <Button
+              disabled={busy || !email || !orgId || (!sendEmail && !createLink)}
+              type="submit"
+            >
+              {busy
+                ? "Preparing invitation…"
+                : sendEmail
+                  ? createLink
+                    ? "Send email & create link"
+                    : "Send invitation email"
+                  : createLink
+                    ? "Create personal link"
+                    : "Choose a delivery option"}
             </Button>
           </form>
           {link && (
@@ -344,8 +391,8 @@ export function TeamSettingsPanel({
         <DialogContent className="reference-dialog">
           <DialogTitle>Joining options</DialogTitle>
           <DialogDescription>
-            Invite by email, or create a personal link for a specific email address. We do not offer
-            an unrestricted public team link.
+            Send an email, create a personal link, or choose both. Each invitation is tied to one
+            email address.
           </DialogDescription>
           <p className="settings-note">
             Owners control billing and ownership. Admins manage people, workspaces and cards.
@@ -354,7 +401,7 @@ export function TeamSettingsPanel({
           <Button
             onClick={() => {
               setJoining(false);
-              setLink("");
+              clearInviteResult();
               setDialog(true);
             }}
           >

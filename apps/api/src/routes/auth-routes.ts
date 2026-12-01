@@ -505,7 +505,7 @@ export function registerAuthRoutes(app: express.Express) {
       const body = z
         .object({
           email: emailSchema,
-          delivery: z.enum(["email", "link"]).default("email"),
+          delivery: z.enum(["email", "link", "both"]).default("email"),
           role: z.enum(["owner", "admin", "member", "approver", "viewer"]).default("member"),
         })
         .parse(req.body);
@@ -529,6 +529,8 @@ export function registerAuthRoutes(app: express.Express) {
       const console = resolveConsoleUrl();
       let emailSent = false;
       let emailError: string | undefined;
+      let emailProvider: string | undefined;
+      let emailMessageId: string | undefined;
       if (body.delivery === "link") {
         // Explicit link delivery does not attempt email.
       } else if (!console.ok) {
@@ -542,6 +544,20 @@ export function registerAuthRoutes(app: express.Express) {
         });
         emailSent = delivery.ok;
         if (!delivery.ok) emailError = delivery.error;
+        else {
+          emailProvider = delivery.provider;
+          emailMessageId = delivery.messageId;
+        }
+        recordObs({
+          name: emailSent ? "team.invitation_email_accepted" : "team.invitation_email_failed",
+          orgId: gate.orgId,
+          attrs: {
+            invitationId: invitation.id,
+            ...(delivery.ok
+              ? { provider: delivery.provider, messageId: delivery.messageId }
+              : { code: delivery.code }),
+          },
+        });
       }
       res.status(201).json({
         invitation: {
@@ -555,6 +571,9 @@ export function registerAuthRoutes(app: express.Express) {
           : null,
         ...(!emailSent ? { invitationToken: token } : {}),
         emailSent,
+        emailStatus: body.delivery === "link" ? "not_requested" : emailSent ? "accepted" : "failed",
+        ...(emailProvider ? { emailProvider } : {}),
+        ...(emailMessageId ? { emailMessageId } : {}),
         ...(emailError ? { emailError } : {}),
         note:
           body.delivery === "link"

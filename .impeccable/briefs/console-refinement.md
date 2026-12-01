@@ -59,3 +59,11 @@ Preservation hashes recorded before and after this brief:
 
 - `DESIGN.md`: `c9268cbff5047f2e21d7a21f0f0d5fc45a521140f404e2c3984f506e4f88d3b4`
 - `.impeccable/design.json`: `584758467c8139e3dfb115c17e1e30687853fff036967b718f4c06aad7d8c577`
+
+## Team invitation delivery follow-up
+
+The invitation dialog keeps its existing Account/Team styling and uses two independent native checkbox controls: Send email and Create a personal link. Either or both can be selected; selecting neither disables submission. Both choices create one invitation, and the emailed URL and personal URL redeem the same token. Changing the email, role or delivery clears the previous result so an old link is not presented for a new selection.
+
+Email failures remain explicit even when link creation succeeds. Link-only requests never contact the provider. The API distinguishes not-requested, provider-accepted and failed email attempts, returns a provider receipt ID when available, and records receipt metadata without invitation tokens. Provider acceptance does not prove inbox delivery. ABI's own transactional email service sends these invitations; Supabase invitation settings are not involved. A verified Brevo sender is required when Brevo is selected, and Resend's test-domain address is rejected for that provider.
+
+Verification uses a mocked provider behind real local HTTP routes and synthetic browser fixtures at 1440, 390 and 320 pixels. No real invitation emails were sent by those checks. Delivery to a real mailbox requires valid provider sender configuration and a specified test recipient.
