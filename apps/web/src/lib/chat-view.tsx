@@ -13,7 +13,6 @@ import {
   ImageIcon,
   LoaderCircle,
   Paperclip,
-  Settings2,
   ShoppingBag,
   Wallet,
   X,
@@ -73,6 +72,7 @@ type Props = {
   compact?: boolean;
   canConfigure?: boolean;
   workspaceName?: string;
+  user?: { name?: string; avatarUrl?: string | null };
   composer?: { value: ChatDraft; onChange: (update: (current: ChatDraft) => ChatDraft) => void };
 };
 
@@ -86,7 +86,7 @@ export function ChatView({
   readOnly = false,
   compact = false,
   canConfigure = false,
-  workspaceName,
+  user,
   composer,
 }: Props) {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
@@ -405,20 +405,7 @@ export function ChatView({
         )}
         <div>
           <h2>Ask ABI</h2>
-          <span>
-            {workspaceName ? `${workspaceName} workspace · ` : ""}
-            {ai?.modelEnabled ? "Ready to help" : "Account guidance"}
-          </span>
         </div>
-        <button
-          type="button"
-          className="abi-chat-icon"
-          aria-label="Ask ABI settings"
-          aria-expanded={settings}
-          onClick={() => void openSettings()}
-        >
-          <Settings2 size={18} />
-        </button>
       </header>
       {settings && (
         <div className="abi-chat-settings">
@@ -546,7 +533,22 @@ export function ChatView({
             messages.map((m) => (
               <article key={m.id} className={`abi-chat-message abi-chat-${m.role}`}>
                 <span className="abi-chat-speaker">
-                  {m.role === "user" ? "You" : m.role === "system" ? "Activity" : "ABI"}
+                  {m.role === "user" ? (
+                    <>
+                      <span className="abi-message-avatar">
+                        {user?.avatarUrl ? (
+                          <img src={user.avatarUrl} alt="" />
+                        ) : (
+                          user?.name?.slice(0, 1) || "Y"
+                        )}
+                      </span>
+                      {user?.name || "You"}
+                    </>
+                  ) : m.role === "system" ? (
+                    "Activity"
+                  ) : (
+                    "ABI"
+                  )}
                 </span>
                 <div className="abi-chat-message-body">
                   {m.role === "assistant" ? <ChatMessageBody text={m.body} /> : m.body}
@@ -598,7 +600,16 @@ export function ChatView({
                 Date.parse(m.createdAt) >= Date.parse(submitted.startedAt) - 1000,
             ) && (
               <article className="abi-chat-message abi-chat-user">
-                <span className="abi-chat-speaker">You</span>
+                <span className="abi-chat-speaker">
+                  <span className="abi-message-avatar">
+                    {user?.avatarUrl ? (
+                      <img src={user.avatarUrl} alt="" />
+                    ) : (
+                      user?.name?.slice(0, 1) || "Y"
+                    )}
+                  </span>
+                  {user?.name || "You"}
+                </span>
                 <div className="abi-chat-message-body">{submitted.text}</div>
                 {submitted.attachments.map((f, i) => (
                   <small key={i}>
@@ -786,7 +797,7 @@ export function ChatView({
             </button>
           </div>
         </div>
-        <p className="abi-voice-status" role="status">
+        <p className="abi-voice-status sr-only" role="status">
           {voice.playbackBlocked
             ? "Tap the speaker to allow audio playback"
             : voice.phase === "connecting"
@@ -896,7 +907,7 @@ export function ChatView({
             </form>
           </div>
         </div>
-        <p className="abi-chat-footnote">
+        <p className={`abi-chat-footnote${!readOnly && !files.length ? " sr-only" : ""}`}>
           {readOnly
             ? "Your role has read-only access."
             : files.length

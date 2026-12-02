@@ -1511,6 +1511,7 @@ export default function Console() {
                 )}
                 {view === "chat" && workspaceState.current && (
                   <ChatView
+                    user={session.user}
                     composer={assistantComposer}
                     workspaceName={workspaceState.current?.name}
                     key={`${session.orgId}:${workspaceState.current?.id ?? ""}`}

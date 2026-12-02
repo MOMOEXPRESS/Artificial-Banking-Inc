@@ -88,35 +88,37 @@ export function MinimalOverview({
               </li>
             ))}
           </ol>
+          <div className="abi-wallet-home" data-open={walletOpen}>
+            <button
+              className="abi-wallet-cover"
+              aria-expanded={walletOpen}
+              onClick={() => setWalletOpen(!walletOpen)}
+            >
+              <span className="abi-wallet-object" aria-hidden="true">
+                <span className="abi-wallet-back" />
+                <span className="abi-wallet-tucked abi-wallet-tucked-one" />
+                <span className="abi-wallet-tucked abi-wallet-tucked-two" />
+                <span className="abi-wallet-tucked abi-wallet-tucked-three" />
+                <svg className="abi-wallet-front" viewBox="0 0 320 210" preserveAspectRatio="none">
+                  <path d="M0 24 Q0 0 24 0 H94 C126 0 126 36 160 36 C194 36 194 0 226 0 H296 Q320 0 320 24 V182 Q320 210 292 210 H28 Q0 210 0 182 Z" />
+                </svg>
+                <span className="abi-wallet-monogram">ABI</span>
+              </span>
+              <span className="abi-wallet-label">
+                <strong>Your wallet</strong>
+                <span>
+                  {workspaces.length} workspace{workspaces.length === 1 ? "" : "s"} ·{" "}
+                  {walletOpen ? "Close wallet" : "Open wallet"}
+                </span>
+              </span>
+            </button>
+          </div>
         </section>
         <section
           className="reference-vault abi-wallet-home"
           data-open={walletOpen}
           aria-label="Workspace wallet"
         >
-          <button
-            className="abi-wallet-cover"
-            aria-expanded={walletOpen}
-            onClick={() => setWalletOpen(!walletOpen)}
-          >
-            <span className="abi-wallet-object" aria-hidden="true">
-              <span className="abi-wallet-back" />
-              <span className="abi-wallet-tucked abi-wallet-tucked-one" />
-              <span className="abi-wallet-tucked abi-wallet-tucked-two" />
-              <span className="abi-wallet-tucked abi-wallet-tucked-three" />
-              <svg className="abi-wallet-front" viewBox="0 0 320 210">
-                <path d="M0 24 Q0 0 24 0 H94 C126 0 126 36 160 36 C194 36 194 0 226 0 H296 Q320 0 320 24 V182 Q320 210 292 210 H28 Q0 210 0 182 Z" />
-              </svg>
-              <span className="abi-wallet-monogram">ABI</span>
-            </span>
-            <span className="abi-wallet-label">
-              <strong>Your wallet</strong>
-              <span>
-                {workspaces.length} workspace{workspaces.length === 1 ? "" : "s"} ·{" "}
-                {walletOpen ? "Close wallet" : "Open wallet"}
-              </span>
-            </span>
-          </button>
           <div className="abi-wallet-reveal" inert={!walletOpen} aria-hidden={!walletOpen}>
             <div className="abi-wallet-cards">
               {workspaces.map((item, index) => (
