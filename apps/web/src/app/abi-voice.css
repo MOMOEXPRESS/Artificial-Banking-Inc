@@ -887,12 +887,12 @@
   overflow: visible;
 }
 .reference-start .abi-wallet-object {
-  width: 100%;
-  height: 260px;
+  width: min(300px, 85%);
+  height: 290px;
 }
 .reference-start .abi-wallet-front {
-  height: 175px;
+  height: auto;
 }
 .studio-console .reference-start .abi-wallet-cover {
-  height: 340px;
+  height: 370px;
 }
