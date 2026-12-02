@@ -1196,7 +1196,7 @@ export default function Console() {
                         {pending.length > 99 ? "99+" : pending.length}
                       </span>
                     ) : (
-                      feed.unreadCount > 0 && <span className="ping" />
+                      feed.unreadCount > 0 && <span className="abi-unread-mark" />
                     )}
                   </button>
                 </PopoverTrigger>
@@ -1308,6 +1308,8 @@ export default function Console() {
                       org?.actor?.role === "owner" || session.guardianKey ? gFetch : undefined
                     }
                     workspace={workspaceState.current}
+                    workspaces={workspaceState.items}
+                    onChooseWorkspace={workspaceState.choose}
                     walletPicker={
                       workspaceState.current ? (
                         <WalletPicker

@@ -13,6 +13,8 @@ type Props = {
   onNavigate: (view: View, tab?: string) => void;
   workspace?: import("./workspace-client").Workspace | null;
   walletPicker?: ReactNode;
+  workspaces?: import("./workspace-client").Workspace[];
+  onChooseWorkspace?: (id: string) => void;
   gFetch?: Fetcher;
   testnetPreview?: boolean;
   balanceError?: string;
@@ -23,32 +25,15 @@ function usdc(value?: string) {
   return value ?? "0.00";
 }
 export function MinimalOverview({
-  org,
   onNavigate,
-  workspace,
-  walletPicker,
+  workspaces = [],
+  onChooseWorkspace,
   testnetPreview = false,
   balanceError,
 }: Props) {
-  const agents = workspace
-      ? workspace.connections.map((c) => ({
-          id: c.agentId,
-          name: c.name,
-          status: c.status,
-          availableUsdc: workspace.balance.availableUsdc,
-          budget: { name: workspace.name },
-        }))
-      : (org?.agents ?? []),
-    available =
-      workspace?.balance.availableUsdc ??
-      org?.balances.find((b) => b.kind === "org_available")?.usdc ??
-      "0.00";
+  const [walletOpen, setWalletOpen] = useState(false);
   return (
     <section className="minimal-page reference-overview">
-      <header className="minimal-page-heading">
-        <h1>Overview</h1>
-        {testnetPreview && <p>Preview · Base Sepolia · Test funds only.</p>}
-      </header>
       {balanceError && (
         <p role="status" className="minimal-note">
           {balanceError}
@@ -56,7 +41,6 @@ export function MinimalOverview({
       )}
       <div className="reference-overview-grid">
         <section className="reference-start">
-          <h2>Get started</h2>
           <ol className="minimal-checklist">
             {[
               [
@@ -105,69 +89,49 @@ export function MinimalOverview({
             ))}
           </ol>
         </section>
-        <section className="reference-vault" aria-label="ABI workspace vault">
-          {walletPicker ?? (
-            <div className="reference-workspace-row">
-              <strong>{workspace?.name ?? org?.org.name ?? "General"}</strong>
-              <span>{available} USDC available</span>
+        <section className="reference-vault abi-wallet-home" aria-label="Workspace wallet">
+          <button
+            className="abi-wallet-cover"
+            aria-expanded={walletOpen}
+            onClick={() => setWalletOpen(!walletOpen)}
+          >
+            <span className="abi-wallet-peek" aria-hidden="true" />
+            <span className="abi-wallet-pocket">
+              <Icon name="wallet" size={32} />
+              <strong>Your wallet</strong>
+              <span>
+                {workspaces.length} workspace{workspaces.length === 1 ? "" : "s"}
+              </span>
+            </span>
+          </button>
+          {walletOpen && (
+            <div className="abi-wallet-cards">
+              {workspaces.map((item) => (
+                <div key={item.id} className="abi-wallet-choice">
+                  <LiquidWalletCard
+                    name={item.name}
+                    network={
+                      testnetPreview
+                        ? "Base Sepolia testnet"
+                        : (item.wallet?.asset.network ?? "Account treasury")
+                    }
+                    currency={item.wallet?.asset.symbol ?? "USDC"}
+                    onOpen={() => {
+                      onChooseWorkspace?.(item.id);
+                      onNavigate("treasury");
+                    }}
+                  />
+                  <p>
+                    {item.name}
+                    {item.isDefault ? " · General workspace" : " · Workspace"}{" "}
+                    <span>{item.balance.availableUsdc} USDC</span>
+                  </p>
+                </div>
+              ))}
+              {!workspaces.length && <p role="status">Your workspaces are loading.</p>}
             </div>
           )}
-          <LiquidWalletCard
-            name={workspace?.name ?? org?.org.name}
-            network={
-              testnetPreview
-                ? "Base Sepolia testnet"
-                : (workspace?.wallet?.asset.network ?? "Account treasury")
-            }
-            currency={testnetPreview ? "USDC" : (workspace?.wallet?.asset.symbol ?? "USDC")}
-            onOpen={() => onNavigate("treasury")}
-          />
-          <div className="reference-card-caption">
-            <span>Workspace vault</span>
-            <button onClick={() => onNavigate("treasury")}>
-              Wallet details <Icon name="arrowRight" size={15} />
-            </button>
-          </div>
         </section>
-      </div>
-      <section className="minimal-section">
-        <div className="minimal-section-heading">
-          <h2>Connected agents</h2>
-          <button onClick={() => onNavigate("treasury", "settings")}>Manage limits</button>
-        </div>
-        {agents.length ? (
-          <div className="reference-agent-rows">
-            {agents.map((a) => (
-              <article key={a.id}>
-                <Icon name="key" size={21} />
-                <div>
-                  <h3>{a.name}</h3>
-                  <p>{a.budget?.name ?? "Workspace card"}</p>
-                </div>
-                <strong>{a.availableUsdc ?? "0.00"} USDC shared</strong>
-                <span>{a.status}</span>
-                <button onClick={() => onNavigate("connect")}>Manage</button>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="reference-empty-row">
-            <Icon name="layers" size={24} />
-            <div>
-              <h3>No agents connected yet</h3>
-              <p>Create a connection to this workspace card to get started.</p>
-            </div>
-            <button onClick={() => onNavigate("connect")}>Connect an agent</button>
-          </div>
-        )}
-      </section>
-      <div className="reference-overview-links">
-        <button onClick={() => onNavigate("marketplace", "orders")}>
-          Purchases <Icon name="arrowRight" size={16} />
-        </button>
-        <button onClick={() => onNavigate("chat")}>
-          Ask ABI <Icon name="arrowRight" size={16} />
-        </button>
       </div>
     </section>
   );

@@ -12,7 +12,6 @@ import {
   Wallet,
   Plug,
   ChevronDown,
-  Store,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -157,7 +156,6 @@ export function WalletConnect({
         <>
           <header className="minimal-page-heading">
             <h1>Connect</h1>
-            <p>Your agent. Your wallets. Your controls.</p>
           </header>
           <div className="minimal-tabs" role="group" aria-label="Connection views">
             {["setup", "keys"].map((v) => (
@@ -529,68 +527,6 @@ export function WalletConnect({
           </form>
         </DialogContent>
       </Dialog>
-      <SellerAccess workspace={w} gFetch={gFetch} onChanged={onChanged} readOnly={readOnly} />
     </section>
-  );
-}
-function SellerAccess({
-  workspace: w,
-  gFetch,
-  onChanged,
-  readOnly,
-}: {
-  workspace: Workspace;
-  gFetch: WorkspaceFetcher;
-  onChanged: () => Promise<void>;
-  readOnly: boolean;
-}) {
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  async function enable(linkExisting: boolean) {
-    setBusy(true);
-    setError("");
-    try {
-      await workspaceJson(
-        await gFetch(`/v1/guardian/workspaces/${w.id}/seller`, {
-          method: "POST",
-          body: JSON.stringify({ linkExisting }),
-        }),
-      );
-      await onChanged();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <details className="abi-connection-status">
-      <summary>
-        <Store size={16} />
-        Seller access
-      </summary>
-      <p>
-        Use your ABI login for selling. Inventory, verification and payouts remain separate from
-        wallet funds.
-      </p>
-      {w.sellerEnabled ? (
-        <a
-          href="/seller/catalog"
-          onClick={() => sessionStorage.setItem("abi_seller_workspace", w.id)}
-        >
-          Open seller inventory <ArrowUpRight size={14} />
-        </a>
-      ) : (
-        <div className="minimal-actions">
-          <button disabled={readOnly || busy} onClick={() => void enable(false)}>
-            Enable seller tools
-          </button>
-          <button disabled={readOnly || busy} onClick={() => void enable(true)}>
-            Link existing seller account
-          </button>
-        </div>
-      )}
-      {error && <p role="alert">{error}</p>}
-    </details>
   );
 }

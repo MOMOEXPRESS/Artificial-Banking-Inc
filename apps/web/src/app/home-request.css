@@ -1019,3 +1019,11 @@
     padding: 24px;
   }
 }
+@media (min-width: 801px) {
+  .home-request .home-request-intro {
+    padding-top: 186px;
+  }
+  .home-request .home-marketplace-inset {
+    padding-bottom: 0;
+  }
+}
