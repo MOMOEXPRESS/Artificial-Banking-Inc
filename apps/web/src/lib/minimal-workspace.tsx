@@ -134,7 +134,7 @@ export function MinimalOverview({
           aria-label="Workspace wallet"
         >
           <div className="abi-wallet-home abi-wallet-pocket-host" data-open={walletOpen}>
-            {gFetch && (
+            {gFetch && walletOpen && (
               <button
                 className="abi-wallet-add"
                 aria-label="Create workspace"
@@ -157,10 +157,12 @@ export function MinimalOverview({
                 <span className="abi-wallet-tucked abi-wallet-tucked-one" />
                 <span className="abi-wallet-tucked abi-wallet-tucked-two" />
                 <span className="abi-wallet-tucked abi-wallet-tucked-three" />
-                <svg className="abi-wallet-front" viewBox="0 0 320 210" preserveAspectRatio="none">
-                  <path d="M0 24 Q0 0 24 0 H94 C126 0 126 36 160 36 C194 36 194 0 226 0 H296 Q320 0 320 24 V182 Q320 210 292 210 H28 Q0 210 0 182 Z" />
-                </svg>
-                <span className="abi-wallet-monogram">ABI</span>
+                <span className="abi-wallet-front">
+                  <svg viewBox="0 0 320 210" preserveAspectRatio="none">
+                    <path d="M0 24 Q0 0 24 0 H94 C126 0 126 36 160 36 C194 36 194 0 226 0 H296 Q320 0 320 24 V182 Q320 210 292 210 H28 Q0 210 0 182 Z" />
+                  </svg>
+                  <span className="abi-wallet-monogram">ABI</span>
+                </span>
               </span>
               <span className="abi-wallet-label">
                 <strong>Your wallet</strong>
