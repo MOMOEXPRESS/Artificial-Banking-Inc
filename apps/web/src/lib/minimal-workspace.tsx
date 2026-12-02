@@ -1,13 +1,6 @@
 "use client";
-import { CreditCard } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useState,
-  useRef,
-  type ReactNode,
-  type CSSProperties,
-} from "react";
+import { CreditCard, Plus } from "lucide-react";
+import { useCallback, useEffect, useState, useRef, type ReactNode } from "react";
 import type { AgentKey, OrgView, View } from "./console-types";
 import { marketplaceJson } from "./marketplace-catalog";
 import { Icon } from "./ui";
@@ -25,6 +18,7 @@ type Props = {
   gFetch?: Fetcher;
   testnetPreview?: boolean;
   balanceError?: string;
+  onWorkspacesChanged?: () => Promise<void>;
 };
 const usd = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
@@ -37,15 +31,45 @@ export function MinimalOverview({
   onChooseWorkspace,
   testnetPreview = false,
   balanceError,
+  gFetch,
+  onWorkspacesChanged,
 }: Props) {
   const [walletOpen, setWalletOpen] = useState(false);
-  const cardRail = useRef<HTMLDivElement>(null);
+  const [activeId, setActiveId] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
+  const createKey = useRef("");
+  const activeIndex = Math.max(
+    0,
+    workspaces.findIndex((w) => w.id === activeId),
+  );
   function scrollCards(direction: number) {
-    const rail = cardRail.current;
-    rail?.scrollBy({
-      left: direction * rail.clientWidth * 0.8,
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-    });
+    if (!workspaces.length) return;
+    setActiveId(workspaces[(activeIndex + direction + workspaces.length) % workspaces.length].id);
+  }
+  async function createWorkspace() {
+    if (!gFetch || creating || !name.trim()) return;
+    setCreating(true);
+    setCreateError("");
+    try {
+      const data = await marketplaceJson(
+        await gFetch("/v1/guardian/workspaces", {
+          method: "POST",
+          body: JSON.stringify({ name: name.trim(), idempotencyKey: createKey.current }),
+        }),
+      );
+      setActiveId(data.workspace.id);
+      await onWorkspacesChanged?.();
+      setWalletOpen(true);
+      setCreateOpen(false);
+      setName("");
+    } catch (e) {
+      setCreateError((e as Error).message);
+    } finally {
+      setCreating(false);
+    }
   }
   return (
     <section className="minimal-page reference-overview">
@@ -109,7 +133,20 @@ export function MinimalOverview({
           data-open={walletOpen}
           aria-label="Workspace wallet"
         >
-          <div className="abi-wallet-home" data-open={walletOpen}>
+          <div className="abi-wallet-home abi-wallet-pocket-host" data-open={walletOpen}>
+            {gFetch && (
+              <button
+                className="abi-wallet-add"
+                aria-label="Create workspace"
+                onClick={() => {
+                  createKey.current = crypto.randomUUID();
+                  setCreateError("");
+                  setCreateOpen(true);
+                }}
+              >
+                <Plus size={21} />
+              </button>
+            )}
             <button
               className="abi-wallet-cover"
               aria-expanded={walletOpen}
@@ -147,6 +184,7 @@ export function MinimalOverview({
                 <div>
                   <button
                     type="button"
+                    disabled={workspaces.length < 2}
                     aria-label="Previous workspace cards"
                     onClick={() => scrollCards(-1)}
                   >
@@ -154,6 +192,7 @@ export function MinimalOverview({
                   </button>
                   <button
                     type="button"
+                    disabled={workspaces.length < 2}
                     aria-label="Next workspace cards"
                     onClick={() => scrollCards(1)}
                   >
@@ -163,43 +202,91 @@ export function MinimalOverview({
               </div>
               <div
                 className="abi-wallet-cards"
-                ref={cardRail}
-                tabIndex={0}
                 role="region"
-                aria-label="Scroll workspace cards"
+                aria-label="Workspace carousel"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                    e.preventDefault();
+                    scrollCards(e.key === "ArrowLeft" ? -1 : 1);
+                  }
+                }}
               >
-                {workspaces.map((item, index) => (
-                  <div
-                    key={item.id}
-                    className="abi-wallet-choice"
-                    style={{ "--wallet-index": Math.min(index, 4) } as CSSProperties}
-                  >
-                    <LiquidWalletCard
-                      name={item.name}
-                      network={
-                        testnetPreview
-                          ? "Base Sepolia testnet"
-                          : (item.wallet?.asset.network ?? "Account treasury")
-                      }
-                      currency={item.wallet?.asset.symbol ?? "USDC"}
-                      onOpen={() => {
-                        onChooseWorkspace?.(item.id);
-                        onNavigate("treasury");
-                      }}
-                    />
-                    <p>
-                      {item.name}
-                      {item.isDefault ? " · General workspace" : " · Workspace"}{" "}
-                      <span>{item.balance.availableUsdc} USDC</span>
-                    </p>
-                  </div>
-                ))}
-                {!workspaces.length && <p role="status">Your workspaces are loading.</p>}
+                <div
+                  className="abi-wallet-track"
+                  style={{ transform: `translateX(-${activeIndex * 100}%)` }}
+                >
+                  {workspaces.map((item, index) => (
+                    <div
+                      key={item.id}
+                      className="abi-wallet-choice"
+                      aria-hidden={index !== activeIndex}
+                      inert={index !== activeIndex}
+                    >
+                      <LiquidWalletCard
+                        name={item.name}
+                        network={
+                          testnetPreview
+                            ? "Base Sepolia testnet"
+                            : (item.wallet?.asset.network ?? "Account treasury")
+                        }
+                        currency={item.wallet?.asset.symbol ?? "USDC"}
+                        onOpen={() => {
+                          onChooseWorkspace?.(item.id);
+                          onNavigate("treasury");
+                        }}
+                      />
+                      <p>
+                        {item.name}
+                        {item.isDefault ? " · General workspace" : " · Workspace"}{" "}
+                        <span>{item.balance.availableUsdc} USDC</span>
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <p className="abi-wallet-page" aria-live="polite">
+                  {workspaces.length
+                    ? `${activeIndex + 1} of ${workspaces.length}`
+                    : "Your workspaces are loading."}
+                </p>
               </div>
             </div>
           </div>
         </section>
       </div>
+      <Dialog
+        open={createOpen}
+        onOpenChange={(v) => {
+          if (!creating) setCreateOpen(v);
+        }}
+      >
+        <DialogContent className="abi-send-dialog">
+          <DialogTitle>Create workspace</DialogTitle>
+          <DialogDescription>Add a card to your wallet for a separate workspace.</DialogDescription>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void createWorkspace();
+            }}
+            className="abi-workspace-create-form"
+          >
+            <label>
+              Workspace name
+              <input
+                autoFocus
+                maxLength={80}
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            {createError && <p role="alert">{createError}</p>}
+            <button disabled={creating || !name.trim()} type="submit">
+              {creating ? "Creating…" : "Create workspace"}
+            </button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
@@ -559,6 +646,7 @@ export function MinimalBilling({
   gFetch,
   readOnly,
   initialTab,
+  onTabChange,
   sections,
   fundingContent,
   testnetPreview = false,
@@ -566,15 +654,24 @@ export function MinimalBilling({
   gFetch: Fetcher;
   readOnly: boolean;
   initialTab?: string | null;
+  onTabChange?: (tab: string) => void;
   sections?: Record<string, ReactNode>;
   fundingContent?: ReactNode;
   testnetPreview?: boolean;
 }) {
   const [tab, setTab] = useState(
-    initialTab && ["transactions", "team"].includes(initialTab) ? initialTab : "overview",
+    initialTab && ["transactions", "team", "social"].includes(initialTab) ? initialTab : "overview",
   );
+  function chooseTab(next: string) {
+    setTab(next);
+    onTabChange?.(next);
+  }
   useEffect(() => {
-    setTab(initialTab && ["transactions", "team"].includes(initialTab) ? initialTab : "overview");
+    setTab(
+      initialTab && ["transactions", "team", "social"].includes(initialTab)
+        ? initialTab
+        : "overview",
+    );
   }, [initialTab]);
   const [data, setData] = useState<Billing | null>(null),
     [error, setError] = useState(""),
@@ -663,14 +760,15 @@ export function MinimalBilling({
         </button>
       </header>
       <div className="minimal-tabs reference-billing-tabs" role="group" aria-label="Billing views">
-        <button aria-pressed={tab === "overview"} onClick={() => setTab("overview")}>
+        <button aria-pressed={tab === "overview"} onClick={() => chooseTab("overview")}>
           Overview
         </button>
         {Object.keys(sections ?? {}).map((key) => (
-          <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>
+          <button key={key} aria-pressed={tab === key} onClick={() => chooseTab(key)}>
             {(
               {
                 transactions: "Transactions",
+                social: "Social",
                 team: "Workspace team",
               } as Record<string, string>
             )[key] ?? key}

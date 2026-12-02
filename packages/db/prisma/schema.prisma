@@ -357,6 +357,21 @@ model AccountProfiles {
   @@map("account_profiles")
 }
 
+model AccountSocialLookupLimits {
+  orgId String @id @map("org_id") // -> orgs.id
+  windowStart Int @map("window_start")
+  attempts Int
+  @@map("account_social_lookup_limits")
+}
+
+model AccountSocialProfiles {
+  orgId String @id @map("org_id") // -> orgs.id
+  publicId String @map("public_id")
+  emailDiscoverable Int @default(0) @map("email_discoverable")
+  @@unique([publicId])
+  @@map("account_social_profiles")
+}
+
 model AccountTransferContacts {
   id String @id
   orgId String @map("org_id") // -> orgs.id

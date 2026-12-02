@@ -1,5 +1,4 @@
 "use client";
-import { SendUsdc } from "./send-usdc";
 import { useRef, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -223,7 +222,6 @@ export function PreviewTestTreasury({
           </p>
         )}
       </header>
-      <SendUsdc gFetch={gFetch} onChanged={onChanged} />
       <div className="abi-funding-columns">
         <section className="abi-funding-receive" aria-labelledby="treasury-deposit-title">
           <header className="abi-funding-heading">

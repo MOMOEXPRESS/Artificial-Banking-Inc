@@ -860,6 +860,13 @@ CREATE TABLE IF NOT EXISTS orgs (
   status TEXT NOT NULL DEFAULT 'active',
   guardian_key TEXT NOT NULL UNIQUE
 );
+CREATE TABLE IF NOT EXISTS account_social_profiles (
+  org_id TEXT PRIMARY KEY REFERENCES orgs(id), public_id TEXT NOT NULL UNIQUE,
+  email_discoverable INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS account_social_lookup_limits (
+  org_id TEXT PRIMARY KEY REFERENCES orgs(id), window_start INTEGER NOT NULL, attempts INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS account_transfer_contacts (
   id TEXT PRIMARY KEY, org_id TEXT NOT NULL REFERENCES orgs(id), recipient_org_id TEXT NOT NULL,
   label TEXT NOT NULL, receiving_code TEXT NOT NULL, UNIQUE(org_id,recipient_org_id)

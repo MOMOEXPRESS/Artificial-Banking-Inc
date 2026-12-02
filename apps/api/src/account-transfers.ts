@@ -225,3 +225,72 @@ export function recordTransferRecipient(orgId: string, token: string) {
     `%${value.id}%`,
   );
 }
+
+/** Public references contain no email, balance, membership or custody information. */
+export function socialProfile(orgId: string) {
+  const db = commerceDatabase();
+  const publicId =
+    "abi_" + createHash("sha256").update(`abi-account:${orgId}`).digest("hex").slice(0, 24);
+  db.prepare(
+    "INSERT INTO account_social_profiles(org_id,public_id) VALUES(?,?) ON CONFLICT(org_id) DO NOTHING",
+  ).run(orgId, publicId);
+  const row = db
+    .prepare(
+      "SELECT public_id AS publicId,email_discoverable AS emailDiscoverable FROM account_social_profiles WHERE org_id=?",
+    )
+    .get(orgId) as { publicId: string; emailDiscoverable: number };
+  return { publicId: row.publicId, emailDiscoverable: !!row.emailDiscoverable };
+}
+export function setEmailDiscoverable(orgId: string, value: boolean) {
+  socialProfile(orgId);
+  commerceDatabase()
+    .prepare("UPDATE account_social_profiles SET email_discoverable=? WHERE org_id=?")
+    .run(value ? 1 : 0, orgId);
+  return socialProfile(orgId);
+}
+export function lookupSocialAccount(orgId: string, raw: string) {
+  testnet();
+  const db = commerceDatabase();
+  const now = Date.now();
+  db.prepare(
+    `INSERT INTO account_social_lookup_limits(org_id,window_start,attempts) VALUES(?,?,1)
+    ON CONFLICT(org_id) DO UPDATE SET
+    attempts=CASE WHEN window_start<=? THEN 1 ELSE attempts+1 END,
+    window_start=CASE WHEN window_start<=? THEN excluded.window_start ELSE window_start END`,
+  ).run(orgId, now, now - 60000, now - 60000);
+  const limit = db
+    .prepare("SELECT attempts FROM account_social_lookup_limits WHERE org_id=?")
+    .get(orgId) as { attempts: number };
+  if (limit.attempts > 20) throw new Error("LOOKUP_RATE_LIMIT");
+  const query = raw.trim().toLowerCase();
+  let ids: { orgId: string }[] = [];
+  if (/^abi_[a-f0-9]{24}$/.test(query)) {
+    ids = db
+      .prepare("SELECT org_id AS orgId FROM account_social_profiles WHERE public_id=?")
+      .all(query) as { orgId: string }[];
+  } else {
+    const email = z.string().email().max(254).parse(query);
+    ids = db
+      .prepare(
+        `SELECT DISTINCT p.org_id AS orgId FROM account_social_profiles p
+      JOIN memberships m ON m.org_id=p.org_id AND m.role='owner' AND m.revoked_at IS NULL
+      JOIN users u ON u.id=m.user_id
+      WHERE p.email_discoverable=1 AND u.email=? AND u.email_verified_at IS NOT NULL AND u.disabled_at IS NULL
+      ORDER BY p.org_id LIMIT 10`,
+      )
+      .all(email) as { orgId: string }[];
+  }
+  return ids
+    .filter((x) => x.orgId !== orgId)
+    .flatMap((x) => {
+      const org = store.getOrg(x.orgId);
+      if (!org || org.status !== "active" || !store.getVaultAddress(x.orgId)) return [];
+      return [
+        {
+          name: org.name,
+          publicId: socialProfile(x.orgId).publicId,
+          receivingCode: receivingCode(x.orgId),
+        },
+      ];
+    });
+}

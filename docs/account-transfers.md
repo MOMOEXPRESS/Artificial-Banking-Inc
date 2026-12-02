@@ -1,13 +1,13 @@
 # Account transfers — first release
 
-Billing → Overview → Send USDC sends **test USDC on Base Sepolia only** from the
+Billing → Social provides per-contact Send actions and Transfer options for external wallets/receiving. It sends **test USDC on Base Sepolia only** from the
 account treasury's unallocated balance. Workspace funds must first be returned
 to the account treasury using the existing allocation controls. Receiving funds
 land in the recipient's account treasury; no workspace is allocated automatically.
 
 ## Recipients and privacy
 
-An account owner can share an ABI receiving code from Send USDC → Receive from an
+An account owner can share an ABI receiving code from Social → Transfer options → Receive from an
 ABI friend. It is a signed, 30-day account reference, not a credential and not an
 email lookup. The server resolves it to the active account and its current
 receiving address. Contacts are private to the sender's account, limited to 100,
@@ -43,7 +43,7 @@ its sync must observe the deposit. Confirming transfers remain visible separatel
 An owner can ask, for example, “Send 10 USDC to Alex” after saving Alex as a
 contact, or supply an external Base Sepolia address/ABI code. The
 `prepare_transfer` tool creates the same short-lived draft and points to Billing
-→ Send USDC for review. It has no execution capability. Other roles cannot
+→ Social → Transfer options for review. It has no execution capability. Other roles cannot
 prepare account-treasury transfers. Model/voice consent and the existing model
 configuration still apply. The generic agent payment APIs are unchanged.
 
@@ -56,3 +56,14 @@ ledger migrations, speculative credits, mainnet activation or new email sends.
 API and UI tests use controlled chain fixtures; they do not prove a live transfer
 between user-owned accounts. An actual testnet send still requires an owner's
 specific recipient, amount and final confirmation.
+
+## Social discovery
+
+Every account gets a stable `abi_` public ID when Social is first opened. Searching
+requires a full ID or complete email; there is no prefix/email directory. Email
+lookup defaults off and must be explicitly enabled by an owner of the receiving
+account. Only an active, verified, non-disabled owner's exact email matches.
+Results expose account name, public ID and receiving code only, never email,
+balances, memberships or custody data. Searches require owner authorization and
+are limited to 20 per minute per sending account, persisted in SQLite. An owner
+can turn email discovery off without changing their public ID or saved contacts.

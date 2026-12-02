@@ -17,6 +17,7 @@ import { showApprovalToast } from "../../lib/approval-toast";
 import { Icon, fmtUsd, relTime } from "../../lib/ui";
 import { InsightsView } from "../../lib/analytics";
 import { FinancialReports } from "../../lib/financial-reports";
+import { SocialPage } from "../../lib/social-page";
 import { MinimalOverview, MinimalBilling } from "../../lib/minimal-workspace";
 import { useWorkspaces } from "../../lib/workspace-client";
 import { WorkspaceFunds } from "../../lib/workspace-controls";
@@ -541,6 +542,8 @@ export default function Console() {
     if (effective) {
       if (view === "marketplace") {
         if (!["shop", "orders", "resources"].includes(effective)) effective = null;
+      } else if (view === "billing") {
+        if (!["overview", "transactions", "team", "social"].includes(effective)) effective = null;
       } else if (canon === "treasury" && !TREASURY_TAB_SET.has(effective)) effective = alias;
       else if (canon === "payments" && !PAYMENTS_TAB_SET.has(effective)) effective = alias;
       else if (
@@ -1301,6 +1304,7 @@ export default function Console() {
                 )}
                 {view === "overview" && (
                   <MinimalOverview
+                    onWorkspacesChanged={refreshWallets}
                     balanceError={workspaceState.error}
                     testnetPreview={setup?.previewTestnet === true}
                     org={org}
@@ -1359,8 +1363,14 @@ export default function Console() {
                 )}
                 {view === "billing" && (
                   <MinimalBilling
+                    onTabChange={setTabHint}
                     testnetPreview={setup?.previewTestnet === true}
                     sections={{
+                      ...(org?.actor?.role === "owner" || session.guardianKey
+                        ? {
+                            social: <SocialPage gFetch={gFetch} onChanged={refreshWallets} />,
+                          }
+                        : {}),
                       transactions: (
                         <FinancialActivity
                           journals={journals}

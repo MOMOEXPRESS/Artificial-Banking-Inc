@@ -19,6 +19,9 @@ import { commerceDatabase } from "../store.js";
 import type express from "express";
 import { z } from "zod";
 import {
+  socialProfile,
+  setEmailDiscoverable,
+  lookupSocialAccount,
   receivingCode,
   contacts,
   saveContact,
@@ -403,6 +406,7 @@ export function registerTreasuryRoutes(
     guardianRoute(
       (org, _req, res) => {
         res.json({
+          ...socialProfile(org.id),
           receivingCode: receivingCode(org.id),
           contacts: contacts(org.id),
           recentRecipients: recentRecipients(org.id),
@@ -432,6 +436,40 @@ export function registerTreasuryRoutes(
           network: "Base Sepolia",
           testnet: true,
         });
+      },
+      { ownerOnly: true },
+    ),
+  );
+  app.put(
+    "/v1/guardian/transfers/discovery",
+    guardianRoute(
+      (org, req, res) => {
+        const input = z.object({ emailDiscoverable: z.boolean() }).parse(req.body);
+        res.json(setEmailDiscoverable(org.id, input.emailDiscoverable));
+      },
+      { ownerOnly: true },
+    ),
+  );
+  app.post(
+    "/v1/guardian/transfers/lookup",
+    guardianRoute(
+      (org, req, res) => {
+        const { query } = z.object({ query: z.string().min(3).max(254) }).parse(req.body);
+        try {
+          res.json({ accounts: lookupSocialAccount(org.id, query) });
+        } catch (e) {
+          const limited = (e as Error).message === "LOOKUP_RATE_LIMIT";
+          res
+            .status(limited ? 429 : 400)
+            .json({
+              error: {
+                code: limited ? "RATE_LIMITED" : "INVALID_LOOKUP",
+                message: limited
+                  ? "Too many searches. Try again in a minute."
+                  : "Enter a complete email address or ABI account ID.",
+              },
+            });
+        }
       },
       { ownerOnly: true },
     ),

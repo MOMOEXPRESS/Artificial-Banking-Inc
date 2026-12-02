@@ -85,6 +85,45 @@ const balance = (orgId: string) =>
   store.getAccountMap(orgId).get(`org:${orgId}:available`)?.balanceMicro;
 const org = () => store.createOrg("Transfer account", 100_000_000n);
 describe("ABI account transfers", () => {
+  it("finds exact public IDs, protects email lookup and limits repeated searches", async () => {
+    const sender = org();
+    const account = store.createAccountWithOrg({
+      email: "social-friend@example.com",
+      name: "Social Friend",
+      orgName: "Friend account",
+      passwordHash: "test-only",
+      verificationToken: "social-token",
+      verificationTtlMs: 60000,
+      markEmailVerified: true,
+    });
+    assert.equal(account.status, "created");
+    if (account.status !== "created") throw Error("fixture");
+    const profile = transfers.socialProfile(account.orgId);
+    assert.match(profile.publicId, /^abi_[a-f0-9]{24}$/);
+    assert.deepEqual(transfers.lookupSocialAccount(sender.id, "social-friend@example.com"), []);
+    const byId = transfers.lookupSocialAccount(sender.id, profile.publicId);
+    assert.equal(byId.length, 1);
+    assert.equal(transfers.resolveAbiRecipient(byId[0].receivingCode).orgId, account.orgId);
+    assert.deepEqual(Object.keys(byId[0]).sort(), ["name", "publicId", "receivingCode"]);
+    transfers.setEmailDiscoverable(account.orgId, true);
+    assert.equal(
+      transfers.lookupSocialAccount(sender.id, "SOCIAL-FRIEND@example.com")[0].publicId,
+      profile.publicId,
+    );
+    transfers.setEmailDiscoverable(account.orgId, false);
+    assert.deepEqual(transfers.lookupSocialAccount(sender.id, "social-friend@example.com"), []);
+    assert.throws(() => transfers.lookupSocialAccount(sender.id, "social-friend"));
+    const before = broadcasts;
+    for (let i = 0; i < 20; i++)
+      await call(sender.guardianKey, "POST", route + "/lookup", { query: profile.publicId });
+    const limited = await call(sender.guardianKey, "POST", route + "/lookup", {
+      query: profile.publicId,
+    });
+    assert.equal(limited.status, 429);
+    assert.equal(broadcasts, before);
+    const stranger = org();
+    assert.equal((await call(stranger.guardianKey, "GET", route)).body.contacts.length, 0);
+  });
   it("keeps contacts private and makes review non-executing", async () => {
     const a = org(),
       b = org(),

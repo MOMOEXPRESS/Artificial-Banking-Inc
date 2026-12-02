@@ -194,7 +194,7 @@ export function runTool(
         return {
           tool: name,
           title: "Transfer ready to review",
-          text: `Prepared ${review.amountUsdc} test USDC to ${review.recipientName} on Base Sepolia. No funds have moved. Open Billing → Send USDC to review the address and confirm. Spending controls and any further approvals still apply.`,
+          text: `Prepared ${review.amountUsdc} test USDC to ${review.recipientName} on Base Sepolia. No funds have moved. Open Billing → Social → Transfer options to review the address and confirm. Spending controls and any further approvals still apply.`,
           goto: "billing",
           data: {
             amountUsdc: review.amountUsdc,

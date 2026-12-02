@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { ArrowUpRight, Copy, Check, UserRound, Wallet, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -53,9 +53,18 @@ type Profile = z.infer<typeof profileSchema>;
 export function SendUsdc({
   gFetch,
   onChanged,
+  selectedRecipient,
+  compact = false,
 }: {
   gFetch: WorkspaceFetcher;
   onChanged: () => Promise<void>;
+  selectedRecipient?: {
+    recipient: string;
+    label: string;
+    mode: "friend" | "external";
+    requestId: string;
+  };
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false),
     [profile, setProfile] = useState<Profile | null>(null),
@@ -77,7 +86,17 @@ export function SendUsdc({
     setProfile(data);
     return data;
   }
-  async function launch() {
+  useEffect(() => {
+    if (!selectedRecipient) return;
+    setRecipient(selectedRecipient.recipient);
+    setLabel(selectedRecipient.label);
+    setMode(selectedRecipient.mode);
+    setAmount("");
+    void launch(true);
+    // A new explicit Send click opens one review flow for this recipient.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedRecipient?.requestId]);
+  async function launch(prefilled = false) {
     setOpen(true);
     setError("");
     setNotice("");
@@ -92,7 +111,7 @@ export function SendUsdc({
     setBusy(true);
     try {
       const data = await load();
-      if (data.draft) {
+      if (data.draft && (data.draft.pending || !prefilled)) {
         setReview(data.draft);
         setAmount(data.draft.amountUsdc);
         if (data.draft.pending) {
@@ -267,13 +286,13 @@ export function SendUsdc({
     }
   }
   return (
-    <section className="abi-send-entry">
+    <section className={`abi-send-entry ${compact ? "abi-send-entry--compact" : ""}`}>
       <div>
         <h3>Send USDC</h3>
         <p>To an ABI friend or an external wallet on Base Sepolia.</p>
       </div>
       <Button onClick={() => void launch()}>
-        <ArrowUpRight size={16} /> Send
+        <ArrowUpRight size={16} /> {compact ? "Transfer options" : "Send"}
       </Button>
       <Dialog
         open={open}
