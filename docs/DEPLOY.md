@@ -57,6 +57,32 @@ Point health checks at `/health`; use `/ready` before sending traffic after depl
    - `ABI_SIGNUP_TOKEN=` (same as API, server-only)
 3. Deploy. Open the site → create an account via `/v1/auth/signup` (not demo bootstrap).
 
+### ABI production domain
+
+The public console is `https://artificialbanking.app`; Cloudflare remains the
+registrar and authoritative DNS provider. Use the records recommended for this
+project by Vercel's domain configuration, with DNS-only records. `www` redirects
+to the apex. Do not replace nameservers or unrelated email records.
+
+- Vercel production `NEXT_PUBLIC_SITE_URL=https://artificialbanking.app`.
+- Worker `ABI_CONSOLE_URL=https://artificialbanking.app`; keep both the new
+  origin and `https://artificial-banking-inc-web.vercel.app` in `ABI_CORS_ORIGINS`.
+- Supabase Site URL is the new origin. Allow the exact new `/auth/callback`
+  URL and retain the old Vercel callback during the transition.
+- Keep the old Vercel domain attached. `apps/web/src/proxy.ts` redirects new
+  browser visits with their path/query intact. API routes, identity callbacks,
+  assets and non-GET/HEAD requests stay on the original origin. Existing
+  account sessions also finish there; cookie presence only controls routing
+  and never bypasses authentication. A new-domain login creates a fresh session
+  for the same account; cookies are never copied between domains.
+- Redirects are initially temporary and private/no-store so rollback remains
+  possible. Do not replace these with a platform-wide redirect that moves
+  API requests or in-flight identity exchanges across origins.
+
+Verify HTTPS on apex and `www`, a shared console link with multiple query
+parameters, an old invitation link, unauthenticated API rejection, existing
+session continuity, and Google/GitHub callback settings before announcing a move.
+
 ## API email (required for production signup)
 
 On the API host, configure **Brevo (primary, free)** or an optional fallback, plus the console origin:
@@ -79,7 +105,7 @@ Email is not optional for production signup unless that testnet flag is set.
 3. On the Worker set (`npx wrangler secret put BREVO_API_KEY --config ./wrangler.toml` from `apps/api-worker`):
    - `BREVO_API_KEY=<api-key>`
    - `ABI_NOTIFY_EMAIL_FROM=ABI <your-verified-sender@example.com>`
-   - `ABI_CONSOLE_URL=https://artificial-banking-inc-web.vercel.app` (or your console URL)
+   - `ABI_CONSOLE_URL=https://artificialbanking.app` (or your console URL)
 
 ## 4. Production gates (automatic)
 

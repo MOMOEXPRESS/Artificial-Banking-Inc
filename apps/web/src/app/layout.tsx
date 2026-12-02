@@ -51,8 +51,7 @@ const plexMono = localFont({
   display: "swap",
 });
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://artificial-banking-inc-web.vercel.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://artificialbanking.app";
 
 const SITE_TITLE = "ABI — The agentic marketplace";
 const SITE_DESCRIPTION =

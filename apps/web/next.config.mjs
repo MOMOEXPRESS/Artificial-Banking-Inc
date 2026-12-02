@@ -11,26 +11,8 @@ const nextConfig = {
     "@policyvault/ledger",
     "@policyvault/custody",
   ],
-  async redirects() {
-    const hosts = [
-      "artificial-banking-inc-web-momoexpress-projects.vercel.app",
-      "artificial-banking-inc-web-git-main-momoexpress-projects.vercel.app",
-    ];
-    // Vercel's production deployment URL changes with each release. Normalize
-    // that exact URL before loading auth; preview deployments stay separate.
-    const deploymentHost = process.env.VERCEL_URL ?? "";
-    if (
-      process.env.VERCEL_ENV === "production" &&
-      /^artificial-banking-inc-[a-z0-9]+-momoexpress-projects\.vercel\.app$/.test(deploymentHost)
-    )
-      hosts.push(deploymentHost);
-    return hosts.map((host) => ({
-      source: "/:path*",
-      has: [{ type: "host", value: host }],
-      destination: "https://artificial-banking-inc-web.vercel.app/:path*",
-      permanent: true,
-    }));
-  },
+  // Host migration lives in src/proxy.ts so API calls, OAuth callbacks and
+  // existing signed-in sessions do not lose their host-bound cookies.
   async headers() {
     // Free, static security headers for the console. No paid WAF required.
     const security = [
