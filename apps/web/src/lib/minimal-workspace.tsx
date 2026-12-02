@@ -45,9 +45,25 @@ export function MinimalOverview({
     0,
     workspaces.findIndex((w) => w.id === activeId),
   );
+  const cardTrack = useRef<HTMLDivElement>(null);
+  const selectedCard = useRef("");
+  useEffect(() => {
+    const track = cardTrack.current;
+    if (!track || !walletOpen) return;
+    const index = Math.max(
+      0,
+      workspaces.findIndex((w) => w.id === selectedCard.current),
+    );
+    track.scrollTo({ left: index * track.clientWidth, behavior: "instant" });
+    // Preserve the selected card when reopening or adding a workspace.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [walletOpen, workspaces.length]);
   function scrollCards(direction: number) {
-    if (!workspaces.length) return;
-    setActiveId(workspaces[(activeIndex + direction + workspaces.length) % workspaces.length].id);
+    const track = cardTrack.current;
+    track?.scrollBy({
+      left: direction * track.clientWidth,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
   }
   async function createWorkspace() {
     if (!gFetch || creating || !name.trim()) return;
@@ -60,6 +76,7 @@ export function MinimalOverview({
           body: JSON.stringify({ name: name.trim(), idempotencyKey: createKey.current }),
         }),
       );
+      selectedCard.current = data.workspace.id;
       setActiveId(data.workspace.id);
       await onWorkspacesChanged?.();
       setWalletOpen(true);
@@ -183,24 +200,6 @@ export function MinimalOverview({
             <div className="abi-wallet-gallery-inner">
               <div className="abi-wallet-gallery-heading">
                 <span>Workspace cards</span>
-                <div>
-                  <button
-                    type="button"
-                    disabled={workspaces.length < 2}
-                    aria-label="Previous workspace cards"
-                    onClick={() => scrollCards(-1)}
-                  >
-                    <Icon name="arrowLeft" size={17} />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={workspaces.length < 2}
-                    aria-label="Next workspace cards"
-                    onClick={() => scrollCards(1)}
-                  >
-                    <Icon name="arrowRight" size={17} />
-                  </button>
-                </div>
               </div>
               <div
                 className="abi-wallet-cards"
@@ -216,7 +215,21 @@ export function MinimalOverview({
               >
                 <div
                   className="abi-wallet-track"
-                  style={{ transform: `translateX(-${activeIndex * 100}%)` }}
+                  ref={cardTrack}
+                  onScroll={(e) => {
+                    const track = e.currentTarget;
+                    const index = Math.max(
+                      0,
+                      Math.min(
+                        workspaces.length - 1,
+                        Math.round(track.scrollLeft / track.clientWidth),
+                      ),
+                    );
+                    if (workspaces[index]) {
+                      selectedCard.current = workspaces[index].id;
+                      setActiveId(workspaces[index].id);
+                    }
+                  }}
                 >
                   {workspaces.map((item, index) => (
                     <div

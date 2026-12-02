@@ -1431,3 +1431,25 @@
     animation: none;
   }
 }
+
+/* Native horizontal gestures move between centered, full-width workspace cards. */
+.abi-wallet-gallery .abi-wallet-track {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  transition: none;
+}
+.abi-wallet-track::-webkit-scrollbar {
+  display: none;
+}
+.abi-wallet-gallery .abi-wallet-track > .abi-wallet-choice {
+  scroll-snap-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .abi-wallet-gallery .abi-wallet-track {
+    scroll-behavior: auto;
+  }
+}
