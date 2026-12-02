@@ -164,10 +164,6 @@ export function HomeRequest() {
           </button>
           <Link href="/console?view=connect">Building an agent? Connect it.</Link>
         </div>
-        <div className="home-request-agents">
-          <AgentLogoCluster />
-          <span>Built for the agent you already use.</span>
-        </div>
       </div>
       <div className="home-request-workbench">
         <label htmlFor="home-request-input">What would you like to find?</label>

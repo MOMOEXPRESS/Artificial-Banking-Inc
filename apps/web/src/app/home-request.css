@@ -957,3 +957,65 @@
     padding-top: 10px;
   }
 }
+
+/* Keep the marketplace introduction alongside the receipt's total/actions. */
+@media (min-width: 801px) {
+  .home-request .home-marketplace-inset {
+    align-self: end;
+    padding-bottom: 96px;
+  }
+}
+.home-control-story {
+  min-width: 0;
+}
+.home-control-route {
+  margin-top: 40px;
+  padding: 28px 30px;
+  background: linear-gradient(135deg, #ffffffb8, #eaf2fa70);
+  border-radius: 16px;
+  color: #262626;
+}
+.home-control-route > svg {
+  color: #246bc4;
+}
+.home-control-route ol {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 0;
+}
+.home-control-route li {
+  position: relative;
+  padding: 0 0 24px 24px;
+  border-left: 1px solid #b9cee4;
+}
+.home-control-route li:last-child {
+  padding-bottom: 0;
+}
+.home-control-route li::before {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #246bc4;
+  left: -4px;
+  top: 6px;
+}
+.home-control-route strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+}
+.home-control-route li span {
+  display: block;
+  margin-top: 5px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #525252;
+}
+@media (max-width: 800px) {
+  .home-control-route {
+    margin-top: 24px;
+    padding: 24px;
+  }
+}

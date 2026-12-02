@@ -148,11 +148,30 @@ export default function HomePage() {
           </div>
         </section>
         <section className="minimal-home-section minimal-home-control">
-          <h2>
-            A little autonomy.
-            <br />
-            Clear boundaries.
-          </h2>
+          <div className="home-control-story">
+            <h2>
+              A little autonomy.
+              <br />
+              Clear boundaries.
+            </h2>
+            <div className="home-control-route" aria-label="You remain in control">
+              <ABMark size={36} />
+              <ol>
+                <li>
+                  <strong>Your request</strong>
+                  <span>Tell your agent what you need.</span>
+                </li>
+                <li>
+                  <strong>Your rules</strong>
+                  <span>Set its budget and permissions.</span>
+                </li>
+                <li>
+                  <strong>Your approval</strong>
+                  <span>Check the purchase before payment.</span>
+                </li>
+              </ol>
+            </div>
+          </div>
           <div>
             <p>
               Give each agent an allowance, define its permissions and keep a record of what it

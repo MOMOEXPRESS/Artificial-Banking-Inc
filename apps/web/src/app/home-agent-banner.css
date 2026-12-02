@@ -69,7 +69,7 @@
 .agent-logo-cycle .agent-logo-wordmark {
   object-position: left center;
 }
-.agent-logo-band:is(:hover, :focus-within) .agent-logo-track {
+.agent-logo-band:focus-within .agent-logo-track {
   animation-play-state: paused;
 }
 @keyframes agent-logo-drift {
