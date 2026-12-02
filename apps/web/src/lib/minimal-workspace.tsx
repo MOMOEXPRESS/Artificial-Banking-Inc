@@ -1,6 +1,13 @@
 "use client";
 import { CreditCard } from "lucide-react";
-import { useCallback, useEffect, useState, type ReactNode, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  useRef,
+  type ReactNode,
+  type CSSProperties,
+} from "react";
 import type { AgentKey, OrgView, View } from "./console-types";
 import { marketplaceJson } from "./marketplace-catalog";
 import { Icon } from "./ui";
@@ -32,6 +39,14 @@ export function MinimalOverview({
   balanceError,
 }: Props) {
   const [walletOpen, setWalletOpen] = useState(false);
+  const cardRail = useRef<HTMLDivElement>(null);
+  function scrollCards(direction: number) {
+    const rail = cardRail.current;
+    rail?.scrollBy({
+      left: direction * rail.clientWidth * 0.8,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }
   return (
     <section className="minimal-page reference-overview">
       {balanceError && (
@@ -88,6 +103,12 @@ export function MinimalOverview({
               </li>
             ))}
           </ol>
+        </section>
+        <section
+          className="reference-vault abi-wallet-home"
+          data-open={walletOpen}
+          aria-label="Workspace wallet"
+        >
           <div className="abi-wallet-home" data-open={walletOpen}>
             <button
               className="abi-wallet-cover"
@@ -115,39 +136,66 @@ export function MinimalOverview({
           </div>
         </section>
         <section
-          className="reference-vault abi-wallet-home"
+          className="abi-wallet-home abi-wallet-gallery"
           data-open={walletOpen}
-          aria-label="Workspace wallet"
+          aria-label="Workspace cards"
         >
           <div className="abi-wallet-reveal" inert={!walletOpen} aria-hidden={!walletOpen}>
-            <div className="abi-wallet-cards">
-              {workspaces.map((item, index) => (
-                <div
-                  key={item.id}
-                  className="abi-wallet-choice"
-                  style={{ "--wallet-index": Math.min(index, 4) } as CSSProperties}
-                >
-                  <LiquidWalletCard
-                    name={item.name}
-                    network={
-                      testnetPreview
-                        ? "Base Sepolia testnet"
-                        : (item.wallet?.asset.network ?? "Account treasury")
-                    }
-                    currency={item.wallet?.asset.symbol ?? "USDC"}
-                    onOpen={() => {
-                      onChooseWorkspace?.(item.id);
-                      onNavigate("treasury");
-                    }}
-                  />
-                  <p>
-                    {item.name}
-                    {item.isDefault ? " · General workspace" : " · Workspace"}{" "}
-                    <span>{item.balance.availableUsdc} USDC</span>
-                  </p>
+            <div className="abi-wallet-gallery-inner">
+              <div className="abi-wallet-gallery-heading">
+                <span>Workspace cards</span>
+                <div>
+                  <button
+                    type="button"
+                    aria-label="Previous workspace cards"
+                    onClick={() => scrollCards(-1)}
+                  >
+                    <Icon name="arrowLeft" size={17} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next workspace cards"
+                    onClick={() => scrollCards(1)}
+                  >
+                    <Icon name="arrowRight" size={17} />
+                  </button>
                 </div>
-              ))}
-              {!workspaces.length && <p role="status">Your workspaces are loading.</p>}
+              </div>
+              <div
+                className="abi-wallet-cards"
+                ref={cardRail}
+                tabIndex={0}
+                role="region"
+                aria-label="Scroll workspace cards"
+              >
+                {workspaces.map((item, index) => (
+                  <div
+                    key={item.id}
+                    className="abi-wallet-choice"
+                    style={{ "--wallet-index": Math.min(index, 4) } as CSSProperties}
+                  >
+                    <LiquidWalletCard
+                      name={item.name}
+                      network={
+                        testnetPreview
+                          ? "Base Sepolia testnet"
+                          : (item.wallet?.asset.network ?? "Account treasury")
+                      }
+                      currency={item.wallet?.asset.symbol ?? "USDC"}
+                      onOpen={() => {
+                        onChooseWorkspace?.(item.id);
+                        onNavigate("treasury");
+                      }}
+                    />
+                    <p>
+                      {item.name}
+                      {item.isDefault ? " · General workspace" : " · Workspace"}{" "}
+                      <span>{item.balance.availableUsdc} USDC</span>
+                    </p>
+                  </div>
+                ))}
+                {!workspaces.length && <p role="status">Your workspaces are loading.</p>}
+              </div>
             </div>
           </div>
         </section>
