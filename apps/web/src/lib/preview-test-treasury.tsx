@@ -1,4 +1,5 @@
 "use client";
+import { SendUsdc } from "./send-usdc";
 import { useRef, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -216,8 +217,13 @@ export function PreviewTestTreasury({
               </div>
             )}
         </dl>
-        {profile.sync && ["unavailable", "partial"].includes(profile.sync.status) && <p role="status" className="minimal-note">Deposit sync is delayed. Showing the last recorded balance.</p>}
+        {profile.sync && ["unavailable", "partial"].includes(profile.sync.status) && (
+          <p role="status" className="minimal-note">
+            Deposit sync is delayed. Showing the last recorded balance.
+          </p>
+        )}
       </header>
+      <SendUsdc gFetch={gFetch} onChanged={onChanged} />
       <div className="abi-funding-columns">
         <section className="abi-funding-receive" aria-labelledby="treasury-deposit-title">
           <header className="abi-funding-heading">
@@ -338,7 +344,6 @@ export function PreviewTestTreasury({
               {review ? <Check size={16} /> : <ArrowRight size={16} />}
             </Button>
           </form>
-
         </section>
       </div>
       {(error || depositError) && (

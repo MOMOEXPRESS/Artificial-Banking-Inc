@@ -1,0 +1,227 @@
+/** Account recipients and signed, non-executing transfer reviews. Settlement stays in treasury. */
+import { createHmac, createHash, timingSafeEqual, randomUUID } from "node:crypto";
+import { z } from "zod";
+import { getAddress } from "viem";
+import { accountId, formatMicroToUsdc, parseUsdcToMicro } from "@policyvault/common";
+import { commerceDatabase, store } from "./store.js";
+import { activeChain } from "./chain/network.js";
+
+const receiptSchema = z.object({
+  kind: z.literal("receive"),
+  orgId: z.string().min(1),
+  chainId: z.literal(84532),
+  expiresAt: z.number(),
+});
+const reviewSchema = z.object({
+  kind: z.literal("review"),
+  sourceOrgId: z.string(),
+  recipientOrgId: z.string().optional(),
+  receivingCode: z.string().optional(),
+  recipientName: z.string(),
+  address: z.string(),
+  amountUsdc: z.string(),
+  chainId: z.literal(84532),
+  expiresAt: z.number(),
+  id: z.string(),
+});
+export type TransferReview = z.infer<typeof reviewSchema> & {
+  token: string;
+  network: string;
+  availableUsdc: string;
+  testnet: true;
+  pending?: boolean;
+};
+function testnet() {
+  if (activeChain().chainId !== 84532)
+    throw new Error("Account transfers are currently available on Base Sepolia testnet only.");
+}
+function seal(data: unknown) {
+  const key = process.env.ABI_KEY_PEPPER;
+  if (!key) throw new Error("Transfer signing is not configured.");
+  const body = Buffer.from(JSON.stringify(data)).toString("base64url");
+  return `abi1.${body}.${createHmac("sha256", key).update(`account-transfer:${body}`).digest("base64url")}`;
+}
+function unseal(token: string, allowExpired = false): unknown {
+  if (token.length > 3000) throw new Error("Invalid ABI receiving code or review.");
+  const [version, body, signature, extra] = token.split(".");
+  const key = process.env.ABI_KEY_PEPPER;
+  if (!key || version !== "abi1" || !body || !signature || extra)
+    throw new Error("Invalid ABI receiving code or review.");
+  const expected = createHmac("sha256", key).update(`account-transfer:${body}`).digest();
+  const supplied = Buffer.from(signature, "base64url");
+  if (supplied.toString("base64url") !== signature)
+    throw new Error("Invalid ABI receiving code or review.");
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected))
+    throw new Error("Invalid ABI receiving code or review.");
+  const data = JSON.parse(Buffer.from(body, "base64url").toString());
+  if (typeof data.expiresAt !== "number" || (!allowExpired && data.expiresAt <= Date.now()))
+    throw new Error("This code or review has expired. Request a fresh one.");
+  return data;
+}
+export function receivingCode(orgId: string) {
+  testnet();
+  const org = store.getOrg(orgId);
+  if (!org || org.status !== "active" || !store.getVaultAddress(orgId))
+    throw new Error("Account receiving address is unavailable.");
+  return seal({ kind: "receive", orgId, chainId: 84532, expiresAt: Date.now() + 30 * 86400000 });
+}
+export function resolveAbiRecipient(code: string) {
+  testnet();
+  const data = receiptSchema.parse(unseal(code.trim()));
+  const org = store.getOrg(data.orgId);
+  const address = store.getVaultAddress(data.orgId);
+  if (!org || org.status !== "active" || !address)
+    throw new Error("This ABI recipient is unavailable.");
+  return { orgId: org.id, name: org.name, address: getAddress(address) };
+}
+export function contacts(orgId: string) {
+  return commerceDatabase()
+    .prepare(
+      "SELECT id,label,receiving_code AS receivingCode FROM account_transfer_contacts WHERE org_id=? ORDER BY label COLLATE NOCASE",
+    )
+    .all(orgId) as { id: string; label: string; receivingCode: string }[];
+}
+export function saveContact(orgId: string, label: string, code: string) {
+  const recipient = resolveAbiRecipient(code);
+  if (recipient.orgId === orgId) throw new Error("Choose another ABI account.");
+  if (!label.trim() || label.trim().length > 80)
+    throw new Error("Use a contact name of 1–80 characters.");
+  const db = commerceDatabase();
+  const existing = (
+    db
+      .prepare("SELECT id FROM account_transfer_contacts WHERE org_id=? AND recipient_org_id=?")
+      .get(orgId, recipient.orgId) as { id: string } | undefined
+  )?.id;
+  if (!existing && contacts(orgId).length >= 100)
+    throw new Error("You can save up to 100 contacts.");
+  const id = existing ?? randomUUID();
+  db.prepare(
+    "INSERT INTO account_transfer_contacts(id,org_id,recipient_org_id,label,receiving_code) VALUES(?,?,?,?,?) ON CONFLICT(org_id,recipient_org_id) DO UPDATE SET label=excluded.label,receiving_code=excluded.receiving_code",
+  ).run(id, orgId, recipient.orgId, label.trim(), code.trim());
+  return { id, label: label.trim(), name: recipient.name };
+}
+export function removeContact(orgId: string, id: string) {
+  commerceDatabase()
+    .prepare("DELETE FROM account_transfer_contacts WHERE org_id=? AND id=?")
+    .run(orgId, id);
+}
+export function recentRecipients(orgId: string) {
+  return commerceDatabase()
+    .prepare(
+      "SELECT address,label,receiving_code AS receivingCode,used_at AS usedAt FROM account_transfer_recent WHERE org_id=? ORDER BY used_at DESC LIMIT 10",
+    )
+    .all(orgId);
+}
+export function prepareTransfer(
+  orgId: string,
+  input: { amountUsdc: string; receivingCode?: string; address?: string; chainId: number },
+  saveDraft = false,
+): TransferReview {
+  testnet();
+  if (saveDraft && transferDraft(orgId)?.pending)
+    throw new Error(
+      "An earlier transfer is awaiting confirmation. Open Send USDC to check it before preparing another.",
+    );
+  if (input.chainId !== 84532)
+    throw new Error("Choose Base Sepolia. Cross-chain transfers are not supported.");
+  if (!!input.receivingCode === !!input.address)
+    throw new Error("Choose one ABI recipient or one external address.");
+  const amount = parseUsdcToMicro(input.amountUsdc);
+  if (amount <= 0n) throw new Error("Enter a positive USDC amount.");
+  const available = store.getAccountMap(orgId).get(accountId("org", orgId))?.balanceMicro ?? 0n;
+  if (amount > available)
+    throw new Error("This exceeds the account treasury's unallocated balance.");
+  const recipient = input.receivingCode
+    ? resolveAbiRecipient(input.receivingCode)
+    : { name: "External wallet", address: getAddress(input.address!.trim()), orgId: undefined };
+  if (
+    recipient.address.toLowerCase() === "0x" + "0".repeat(40) ||
+    recipient.orgId === orgId ||
+    recipient.address.toLowerCase() === store.getVaultAddress(orgId)?.toLowerCase()
+  )
+    throw new Error("Choose another receiving wallet.");
+  const value = {
+    kind: "review" as const,
+    sourceOrgId: orgId,
+    recipientOrgId: recipient.orgId,
+    receivingCode: input.receivingCode?.trim(),
+    recipientName: recipient.name,
+    address: recipient.address,
+    amountUsdc: formatMicroToUsdc(amount),
+    chainId: 84532 as const,
+    expiresAt: Date.now() + 5 * 60000,
+    id: randomUUID(),
+  };
+  const result = {
+    ...value,
+    token: seal(value),
+    network: "Base Sepolia",
+    availableUsdc: formatMicroToUsdc(available),
+    testnet: true as const,
+  };
+  if (saveDraft)
+    commerceDatabase()
+      .prepare(
+        "INSERT INTO account_transfer_drafts(org_id,review_json) VALUES(?,?) ON CONFLICT(org_id) DO UPDATE SET review_json=excluded.review_json",
+      )
+      .run(orgId, JSON.stringify(result));
+  return result;
+}
+export function validateTransferReview(orgId: string, token: string, amountUsdc: string) {
+  testnet();
+  const review = reviewSchema.parse(unseal(token));
+  if (
+    review.sourceOrgId !== orgId ||
+    parseUsdcToMicro(review.amountUsdc) !== parseUsdcToMicro(amountUsdc)
+  )
+    throw new Error("The transfer review does not match this account or amount.");
+  if (review.recipientOrgId) {
+    const recipient = store.getOrg(review.recipientOrgId);
+    if (
+      !recipient ||
+      recipient.status !== "active" ||
+      store.getVaultAddress(recipient.id)?.toLowerCase() !== review.address.toLowerCase()
+    )
+      throw new Error("The recipient changed. Review the transfer again.");
+  }
+  return review;
+}
+export function transferDraft(orgId: string): TransferReview | null {
+  const row = commerceDatabase()
+    .prepare("SELECT review_json FROM account_transfer_drafts WHERE org_id=?")
+    .get(orgId) as { review_json: string } | undefined;
+  if (!row) return null;
+  const draft = JSON.parse(row.review_json) as TransferReview;
+  const key = `withdraw:transfer-${createHash("sha256").update(draft.token).digest("hex").slice(0, 48)}`;
+  const attempt = store.getIdempotent(orgId, key) as
+    { status?: string; state?: string; outcome?: string; intentId?: string } | undefined;
+  const settlement = attempt?.intentId
+    ? store.getSettlementForOrg(orgId, attempt.intentId)
+    : undefined;
+  const pending =
+    settlement?.state !== "settled" &&
+    settlement?.state !== "failed" &&
+    (attempt?.status === "in_flight" ||
+      attempt?.state === "outcome_unknown" ||
+      ["unknown", "pending_reconciliation"].includes(attempt?.outcome ?? ""));
+  return pending ? { ...draft, pending: true } : draft.expiresAt > Date.now() ? draft : null;
+}
+export function recordTransferRecipient(orgId: string, token: string) {
+  // Called only for a confirmed or policy-parked send. Never credits a recipient.
+  const value = reviewSchema.parse(unseal(token, true));
+  if (value.sourceOrgId !== orgId) return;
+  const db = commerceDatabase();
+  db.prepare(
+    "INSERT INTO account_transfer_recent(org_id,address,label,receiving_code,used_at) VALUES(?,?,?,?,?) ON CONFLICT(org_id,address) DO UPDATE SET label=excluded.label,receiving_code=excluded.receiving_code,used_at=excluded.used_at",
+  ).run(
+    orgId,
+    value.address,
+    value.recipientName,
+    value.receivingCode ?? null,
+    new Date().toISOString(),
+  );
+  db.prepare("DELETE FROM account_transfer_drafts WHERE org_id=? AND review_json LIKE ?").run(
+    orgId,
+    `%${value.id}%`,
+  );
+}

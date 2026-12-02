@@ -9,7 +9,8 @@ import { buildSummary } from "../insights.js";
 import { scopedStore, store } from "../store.js";
 import { quietHoursStatus } from "./quiet.js";
 import { parseMemoryCommand } from "./memory-commands.js";
-import { workspaceRequest } from "../workspace-context.js";
+import { workspaceRequest, workspaceAuthorization } from "../workspace-context.js";
+import { contacts, prepareTransfer } from "../account-transfers.js";
 import { viewWorkspace } from "../workspaces.js";
 import { marketplace } from "../marketplace-store.js";
 import { INTEGRATED_LISTINGS, matchListings } from "@policyvault/common/browse-catalog";
@@ -40,6 +41,7 @@ function directoryDetail(id: string) {
 }
 
 export const TOOL_NAMES = [
+  "prepare_transfer",
   "search_products",
   "product_detail",
   "compare_products",
@@ -130,6 +132,7 @@ export function runTool(
   if (
     scope?.orgId === orgId &&
     ![
+      "prepare_transfer",
       "search_products",
       "product_detail",
       "compare_products",
@@ -149,6 +152,68 @@ export function runTool(
     };
   }
   switch (name) {
+    case "prepare_transfer": {
+      const authorization = workspaceAuthorization.getStore();
+      if (!authorization || authorization.orgId !== orgId || authorization.role !== "owner")
+        return {
+          tool: name,
+          title: "Owner confirmation required",
+          text: "Account treasury transfers are prepared and approved by the account owner. No funds moved.",
+          goto: "billing",
+        };
+      try {
+        const query = String(args.query ?? "");
+        if (/\b(mainnet|polygon|ethereum|arbitrum|solana|optimism)\b/i.test(query))
+          throw new Error(
+            "This flow supports Base Sepolia test USDC only. Cross-chain transfers are not supported.",
+          );
+        const match = query.match(
+          /\b(?:send|transfer)\s+\$?([0-9]+(?:\.[0-9]{1,6})?)\s*(?:(?:test\s+)?usdc|dollars?|bucks?)?\s+to\s+(.+?)[.!]?$/i,
+        );
+        const amount = String(args.amountUsdc ?? match?.[1] ?? "");
+        const recipient = String(args.recipient ?? match?.[2] ?? "").trim();
+        if (!amount || !recipient)
+          throw new Error(
+            "Provide an amount and an ABI receiving code, saved contact name, or Base Sepolia wallet address.",
+          );
+        const saved = contacts(orgId).filter(
+          (c) => c.label.toLowerCase() === recipient.toLowerCase(),
+        );
+        if (saved.length > 1)
+          throw new Error("More than one contact has that name. Use the exact ABI receiving code.");
+        const code = recipient.startsWith("abi1.") ? recipient : saved[0]?.receivingCode;
+        const review = prepareTransfer(
+          orgId,
+          {
+            amountUsdc: amount,
+            chainId: Number(args.chainId ?? 84532),
+            ...(code ? { receivingCode: code } : { address: recipient }),
+          },
+          true,
+        );
+        return {
+          tool: name,
+          title: "Transfer ready to review",
+          text: `Prepared ${review.amountUsdc} test USDC to ${review.recipientName} on Base Sepolia. No funds have moved. Open Billing → Send USDC to review the address and confirm. Spending controls and any further approvals still apply.`,
+          goto: "billing",
+          data: {
+            amountUsdc: review.amountUsdc,
+            address: review.address,
+            recipient: review.recipientName,
+            network: review.network,
+            expiresAt: review.expiresAt,
+          },
+        };
+      } catch (e) {
+        return {
+          tool: name,
+          title: "Transfer needs details",
+          text: (e as Error).message,
+          goto: "billing",
+        };
+      }
+    }
+
     case "search_products": {
       const result = marketplace().search({
         q: args.q ?? "",
@@ -1126,6 +1191,8 @@ export function runTool(
 export function pickTools(qRaw: string): ToolName[] {
   const q = qRaw.toLowerCase();
   const tools = new Set<ToolName>();
+  if (/\b(send|transfer)\b/.test(q) && /\b(usdc|wallet|account|friend|bucks|dollars)\b/.test(q))
+    return ["prepare_transfer"];
   /** Match whole words; allow a trailing `s` for simple plurals (agent/agents). */
   const has = (...phrases: string[]) =>
     phrases.some((p) => {

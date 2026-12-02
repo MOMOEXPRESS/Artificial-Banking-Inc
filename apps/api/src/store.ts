@@ -860,6 +860,18 @@ CREATE TABLE IF NOT EXISTS orgs (
   status TEXT NOT NULL DEFAULT 'active',
   guardian_key TEXT NOT NULL UNIQUE
 );
+CREATE TABLE IF NOT EXISTS account_transfer_contacts (
+  id TEXT PRIMARY KEY, org_id TEXT NOT NULL REFERENCES orgs(id), recipient_org_id TEXT NOT NULL,
+  label TEXT NOT NULL, receiving_code TEXT NOT NULL, UNIQUE(org_id,recipient_org_id)
+);
+CREATE TABLE IF NOT EXISTS account_transfer_recent (
+  org_id TEXT NOT NULL REFERENCES orgs(id), address TEXT NOT NULL, label TEXT NOT NULL, receiving_code TEXT, used_at TEXT NOT NULL,
+  PRIMARY KEY(org_id,address)
+);
+CREATE INDEX IF NOT EXISTS idx_account_transfer_recent ON account_transfer_recent(org_id,used_at DESC);
+CREATE TABLE IF NOT EXISTS account_transfer_drafts (
+  org_id TEXT PRIMARY KEY REFERENCES orgs(id), review_json TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS agents (
   id TEXT PRIMARY KEY,
   org_id TEXT NOT NULL REFERENCES orgs(id),

@@ -31,6 +31,7 @@ import {
   type Normalized,
 } from "./language.js";
 import { suggestFollowUps } from "./suggestions.js";
+import { workspaceAuthorization } from "../workspace-context.js";
 
 export type AbiAgentResult = {
   answer: string;
@@ -317,7 +318,7 @@ function runKeywordPath(orgId: string, message: string, recent: ChatTurn[]): Abi
       results.push(runTool(orgId, t, { target: cmd.target, all: cmd.all }));
       continue;
     }
-    results.push(runTool(orgId, t));
+    results.push(runTool(orgId, t, t === "prepare_transfer" ? { query: message } : {}));
   }
 
   // Auto-attach recall when surveying if memories exist
@@ -577,6 +578,29 @@ export async function runAbiAgent(
   }
   const norm = normalizeMessage(message, names);
   const text = norm.text || message.toLowerCase();
+
+  // Preparing a bounded review is allowed; sending remains a separate owner action.
+  if (
+    workspaceAuthorization.getStore()?.orgId === orgId &&
+    workspaceAuthorization.getStore()?.role === "owner" &&
+    /\b(?:send|transfer)\s+\$?\d/i.test(message) &&
+    /\bto\b/i.test(message) &&
+    !/\b(don't|do not|never|cancel)\b/i.test(message)
+  ) {
+    const result = runTool(orgId, "prepare_transfer", { query: message });
+    return finish(
+      orgId,
+      {
+        answer: `${result.title}\n${result.text}`,
+        goto: result.goto,
+        toolsUsed: ["prepare_transfer"],
+        via: "keywords",
+        intent: "transfer_review",
+      },
+      norm,
+      recent,
+    );
+  }
 
   const action = detectActionRequest(norm.light) ?? detectActionRequest(text);
   if (action) return finish(orgId, actionGuard(orgId, action, recent, opts), norm, recent);

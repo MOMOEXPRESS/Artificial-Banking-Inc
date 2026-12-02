@@ -357,6 +357,34 @@ model AccountProfiles {
   @@map("account_profiles")
 }
 
+model AccountTransferContacts {
+  id String @id
+  orgId String @map("org_id") // -> orgs.id
+  recipientOrgId String @map("recipient_org_id")
+  label String
+  receivingCode String @map("receiving_code")
+  @@unique([orgId, recipientOrgId])
+  @@map("account_transfer_contacts")
+}
+
+model AccountTransferDrafts {
+  orgId String @id @map("org_id") // -> orgs.id
+  reviewJson String @map("review_json")
+  @@map("account_transfer_drafts")
+}
+
+model AccountTransferRecent {
+  orgId String @map("org_id") // -> orgs.id
+  address String
+  label String
+  receivingCode String? @map("receiving_code")
+  usedAt String @map("used_at")
+  @@id([orgId, address])
+  @@index([orgId, usedAt])
+  @@unique([orgId, address])
+  @@map("account_transfer_recent")
+}
+
 model Accounts {
   id String @id
   orgId String @map("org_id") // -> orgs.id

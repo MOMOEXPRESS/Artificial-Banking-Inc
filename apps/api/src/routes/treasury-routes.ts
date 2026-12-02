@@ -18,6 +18,17 @@ import { assertWorkspaceMovement } from "../workspaces.js";
 import { commerceDatabase } from "../store.js";
 import type express from "express";
 import { z } from "zod";
+import {
+  receivingCode,
+  contacts,
+  saveContact,
+  removeContact,
+  recentRecipients,
+  prepareTransfer,
+  transferDraft,
+  validateTransferReview,
+  recordTransferRecipient,
+} from "../account-transfers.js";
 import { id } from "../engine.js";
 import { notify } from "../platform/notifier.js";
 import { recordObs } from "../platform/observability.js";
@@ -386,6 +397,96 @@ export function registerTreasuryRoutes(
   deps: { guardianRoute: GuardianRoute; guardianIdentity: (req: express.Request) => string },
 ): void {
   const { guardianRoute, guardianIdentity } = deps;
+
+  app.get(
+    "/v1/guardian/transfers",
+    guardianRoute(
+      (org, _req, res) => {
+        res.json({
+          receivingCode: receivingCode(org.id),
+          contacts: contacts(org.id),
+          recentRecipients: recentRecipients(org.id),
+          draft: transferDraft(org.id),
+          pendingTransfers: store
+            .listTreasuryMoves(org.id, "pending")
+            .filter((m) => m.kind === "withdraw")
+            .map((m) => ({
+              id: m.id,
+              address: m.destination ?? "",
+              amountUsdc: formatMicroToUsdc(m.amountMicro),
+              votes: m.votes.length,
+            })),
+          confirmingTransfers: store
+            .listSettlements(org.id, 100)
+            .filter(
+              (s) => s.tool === "treasury_withdraw" && !["settled", "failed"].includes(s.state),
+            )
+            .map((s) => ({
+              id: s.intentId,
+              address: s.destination,
+              amountUsdc: formatMicroToUsdc(s.amountMicro),
+              state: s.state,
+              txHash: s.txHash,
+            })),
+          chainId: 84532,
+          network: "Base Sepolia",
+          testnet: true,
+        });
+      },
+      { ownerOnly: true },
+    ),
+  );
+  app.post(
+    "/v1/guardian/transfers/contacts",
+    guardianRoute(
+      (org, req, res) => {
+        const input = z
+          .object({ label: z.string().min(1).max(80), receivingCode: z.string().max(3000) })
+          .parse(req.body);
+        try {
+          res.json(saveContact(org.id, input.label, input.receivingCode));
+        } catch (e) {
+          res
+            .status(400)
+            .json({ error: { code: "INVALID_RECIPIENT", message: (e as Error).message } });
+        }
+      },
+      { ownerOnly: true },
+    ),
+  );
+  app.delete(
+    "/v1/guardian/transfers/contacts/:id",
+    guardianRoute(
+      (org, req, res) => {
+        removeContact(org.id, String(req.params.id));
+        res.json({ ok: true });
+      },
+      { ownerOnly: true },
+    ),
+  );
+  app.post(
+    "/v1/guardian/transfers/preview",
+    guardianRoute(
+      (org, req, res) => {
+        const input = z
+          .object({
+            amountUsdc: z.string().max(40),
+            receivingCode: z.string().max(3000).optional(),
+            address: z.string().max(42).optional(),
+            chainId: z.number().int(),
+          })
+          .parse(req.body);
+        try {
+          res.json({ review: prepareTransfer(org.id, input, true) });
+        } catch (e) {
+          res
+            .status(400)
+            .json({ error: { code: "TRANSFER_REVIEW_FAILED", message: (e as Error).message } });
+        }
+      },
+      { ownerOnly: true },
+    ),
+  );
 
   /** Full wallet registry for multi-wallet management. */
   app.get(
@@ -1056,11 +1157,15 @@ export function registerTreasuryRoutes(
             destination: z.string().optional(),
             memo: z.string().max(120).optional(),
             assetId: z.string().optional(),
+            transferReview: z.string().max(3000).optional(),
             /** Safe-retry key; the `Idempotency-Key` header works too. */
             idempotencyKey: z.string().min(8).max(128).optional(),
           })
           .parse(req.body);
         const idemRaw =
+          (body.transferReview
+            ? `transfer-${sha256Hex(body.transferReview).slice(0, 48)}`
+            : undefined) ??
           body.idempotencyKey ??
           (typeof req.headers["idempotency-key"] === "string"
             ? req.headers["idempotency-key"]
@@ -1086,6 +1191,7 @@ export function registerTreasuryRoutes(
               destination: body.destination?.trim().toLowerCase() ?? null,
               assetId: body.assetId?.trim() || "asset_usdc",
               memo: body.memo ?? null,
+              ...(body.transferReview ? { transferReview: body.transferReview } : {}),
             }),
           );
           if (!store.reserveIdempotent(org.id, key, { requestHash })) {
@@ -1119,6 +1225,34 @@ export function registerTreasuryRoutes(
                 },
               });
             }
+            if (body.transferReview && typeof existing.intentId === "string") {
+              const settled = store.getSettlementForOrg(org.id, existing.intentId);
+              if (settled?.state === "settled" && settled.txHash) {
+                try {
+                  recordTransferRecipient(org.id, body.transferReview);
+                } catch {
+                  /* history is ancillary */
+                }
+                return res.json({
+                  ok: true,
+                  state: "settled",
+                  outcome: "allow",
+                  intentId: settled.intentId,
+                  amountUsdc: body.amountUsdc,
+                  txHash: settled.txHash,
+                  replayed: true,
+                });
+              }
+              if (settled?.state === "failed")
+                return res.status(400).json({
+                  error: {
+                    code: "TRANSFER_FAILED",
+                    message:
+                      "The transfer was confirmed as failed. Review a new transfer before trying again.",
+                  },
+                  replayed: true,
+                });
+            }
             const { httpStatus, ...payload } = existing;
             return res
               .status(typeof httpStatus === "number" ? httpStatus : 200)
@@ -1138,9 +1272,37 @@ export function registerTreasuryRoutes(
             if (nothingSent) store.releaseIdempotent(org.id, idem.key);
             else store.setIdempotent(org.id, idem.key, { ...payload, httpStatus: status });
           }
+          if (
+            body.transferReview &&
+            status < 300 &&
+            payload.state !== "outcome_unknown" &&
+            payload.outcome !== "pending_reconciliation" &&
+            payload.outcome !== "unknown"
+          ) {
+            try {
+              recordTransferRecipient(org.id, body.transferReview);
+            } catch {
+              /* ancillary history cannot change the payment outcome */
+            }
+          }
           return res.status(status).json(payload);
         };
         try {
+          if (body.transferReview) {
+            try {
+              if (body.destination || (body.assetId && body.assetId !== "asset_usdc"))
+                throw new Error(
+                  "Use the reviewed USDC recipient without overriding its address or asset.",
+                );
+              const review = validateTransferReview(org.id, body.transferReview, body.amountUsdc);
+              body.destination = review.address;
+              body.memo = body.memo ?? `ABI transfer: ${review.recipientName}`.slice(0, 120);
+            } catch (e) {
+              return finish(400, {
+                error: { code: "TRANSFER_REVIEW_INVALID", message: (e as Error).message },
+              });
+            }
+          }
           return await withdrawRoute(body, idem);
         } catch (e) {
           // An unexpected throw may have come after the broadcast (e.g. the
