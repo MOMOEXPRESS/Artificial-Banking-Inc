@@ -1,6 +1,6 @@
 "use client";
 import { CreditCard } from "lucide-react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode, type CSSProperties } from "react";
 import type { AgentKey, OrgView, View } from "./console-types";
 import { marketplaceJson } from "./marketplace-catalog";
 import { Icon } from "./ui";
@@ -89,25 +89,42 @@ export function MinimalOverview({
             ))}
           </ol>
         </section>
-        <section className="reference-vault abi-wallet-home" aria-label="Workspace wallet">
+        <section
+          className="reference-vault abi-wallet-home"
+          data-open={walletOpen}
+          aria-label="Workspace wallet"
+        >
           <button
             className="abi-wallet-cover"
             aria-expanded={walletOpen}
             onClick={() => setWalletOpen(!walletOpen)}
           >
-            <span className="abi-wallet-peek" aria-hidden="true" />
-            <span className="abi-wallet-pocket">
-              <Icon name="wallet" size={32} />
+            <span className="abi-wallet-object" aria-hidden="true">
+              <span className="abi-wallet-back" />
+              <span className="abi-wallet-tucked abi-wallet-tucked-one" />
+              <span className="abi-wallet-tucked abi-wallet-tucked-two" />
+              <span className="abi-wallet-tucked abi-wallet-tucked-three" />
+              <svg className="abi-wallet-front" viewBox="0 0 320 210">
+                <path d="M0 24 Q0 0 24 0 H94 C126 0 126 36 160 36 C194 36 194 0 226 0 H296 Q320 0 320 24 V182 Q320 210 292 210 H28 Q0 210 0 182 Z" />
+              </svg>
+              <span className="abi-wallet-monogram">ABI</span>
+            </span>
+            <span className="abi-wallet-label">
               <strong>Your wallet</strong>
               <span>
-                {workspaces.length} workspace{workspaces.length === 1 ? "" : "s"}
+                {workspaces.length} workspace{workspaces.length === 1 ? "" : "s"} ·{" "}
+                {walletOpen ? "Close wallet" : "Open wallet"}
               </span>
             </span>
           </button>
-          {walletOpen && (
+          <div className="abi-wallet-reveal" inert={!walletOpen} aria-hidden={!walletOpen}>
             <div className="abi-wallet-cards">
-              {workspaces.map((item) => (
-                <div key={item.id} className="abi-wallet-choice">
+              {workspaces.map((item, index) => (
+                <div
+                  key={item.id}
+                  className="abi-wallet-choice"
+                  style={{ "--wallet-index": Math.min(index, 4) } as CSSProperties}
+                >
                   <LiquidWalletCard
                     name={item.name}
                     network={
@@ -130,7 +147,7 @@ export function MinimalOverview({
               ))}
               {!workspaces.length && <p role="status">Your workspaces are loading.</p>}
             </div>
-          )}
+          </div>
         </section>
       </div>
     </section>

@@ -593,3 +593,167 @@
     transform: translateY(0);
   }
 }
+/* A pocket, tucked cards and an uninterrupted lift into the card rail. */
+.studio-console .minimal-page .abi-wallet-cover {
+  height: 330px;
+  perspective: 1100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+}
+.abi-wallet-object {
+  position: relative;
+  display: block;
+  width: min(300px, 85%);
+  height: 250px;
+  transform-style: preserve-3d;
+}
+.abi-wallet-back {
+  position: absolute;
+  inset: 12px 0 0;
+  border-radius: 26px;
+  background: #d7d9d7;
+  box-shadow:
+    inset 0 1px #fff,
+    0 20px 30px -23px #26334180;
+}
+.abi-wallet-tucked {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 165px;
+  border-radius: 15px;
+  box-shadow: inset 0 1px #ffffffc0;
+  transition:
+    transform 650ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 220ms;
+}
+.abi-wallet-tucked-one {
+  top: 24px;
+  background: #a8c9ea;
+}
+.abi-wallet-tucked-two {
+  top: 43px;
+  background: #d4dfeb;
+}
+.abi-wallet-tucked-three {
+  top: 62px;
+  background: #b7c3cf;
+}
+.abi-wallet-front {
+  position: absolute;
+  inset: 85px 0 auto;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 13px 10px #26334116);
+  transform-origin: 50% 95%;
+  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.abi-wallet-front path {
+  fill: #e0dfd9;
+  stroke: #ffffffc0;
+  stroke-width: 1;
+}
+.abi-wallet-monogram {
+  position: absolute;
+  bottom: 32px;
+  left: 28px;
+  color: #777d80;
+  letter-spacing: 0.15em;
+  font-size: 15px;
+  pointer-events: none;
+  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.abi-wallet-label {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 20px;
+}
+.abi-wallet-label strong {
+  font-size: 20px;
+  font-weight: 500;
+}
+.abi-wallet-label > span {
+  color: #525252;
+  font-size: 13px;
+}
+.abi-wallet-home[data-open="true"] .abi-wallet-front {
+  transform: rotateX(-32deg) translateY(9px);
+}
+.abi-wallet-home[data-open="true"] .abi-wallet-tucked {
+  transform: translateY(-24px);
+}
+.abi-wallet-cover:hover .abi-wallet-object {
+  filter: brightness(1.025);
+}
+.abi-wallet-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 480ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 180ms;
+}
+.abi-wallet-home[data-open="true"] .abi-wallet-reveal {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.abi-wallet-reveal .abi-wallet-cards {
+  display: flex;
+  gap: 20px;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  margin: 0;
+  padding: 0;
+  animation: none;
+}
+.abi-wallet-choice {
+  flex: 0 0 calc(100% - 28px);
+  min-width: 0;
+  scroll-snap-align: start;
+  transform: translateY(-80px) scale(0.9);
+  opacity: 0;
+  transition:
+    transform 340ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 160ms;
+}
+.abi-wallet-home[data-open="true"] .abi-wallet-choice {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  transition:
+    transform 650ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 280ms;
+  transition-delay: calc(60ms + var(--wallet-index) * 35ms);
+}
+.abi-wallet-choice .liquid-wallet-card {
+  width: 100%;
+}
+.abi-wallet-choice p {
+  padding-bottom: 16px;
+  flex-wrap: wrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .abi-wallet-front,
+  .abi-wallet-monogram,
+  .abi-wallet-tucked,
+  .abi-wallet-reveal,
+  .abi-wallet-choice,
+  .abi-wallet-home[data-open="true"] .abi-wallet-choice {
+    transition-duration: 1ms;
+    transition-delay: 0ms;
+    transform: none;
+  }
+}
+.studio-console .minimal-page .abi-wallet-cover {
+  height: 370px;
+}
+.abi-wallet-object {
+  height: 290px;
+  flex-shrink: 0;
+}
