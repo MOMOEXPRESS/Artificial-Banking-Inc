@@ -315,6 +315,20 @@ export function describeEvent(kind: string, raw: unknown): Described {
         link: "ledger",
         severity: "bad",
       };
+    case "social.contact_requested":
+      return {
+        title: "New contact request",
+        body: `${str(d.name) ?? "An ABI account"} wants to add you. Open Social to accept or decline.`,
+        link: "billing",
+        severity: "info",
+      };
+    case "social.contact_accepted":
+      return {
+        title: "Contact request accepted",
+        body: `${str(d.name) ?? "An ABI account"} accepted your request. You are now in each other's contacts.`,
+        link: "billing",
+        severity: "info",
+      };
     default:
       return {
         title: given.title ?? kind,

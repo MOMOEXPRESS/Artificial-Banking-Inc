@@ -10,11 +10,13 @@ export function LiquidWalletCard({
   network,
   currency = "USDC",
   onOpen,
+  minimal = false,
 }: {
   name?: string | null;
   network: string;
   currency?: string;
   onOpen?: () => void;
+  minimal?: boolean;
 }) {
   const content = (
     <>
@@ -22,17 +24,22 @@ export function LiquidWalletCard({
       <span className="liquid-card-watermark" aria-hidden="true">
         <ABMark size={112} tone="#262626" />
       </span>
-      <span className="liquid-card-top">
-        <span className="liquid-card-brand">
-          <ABMark size={25} tone="#262626" /> ABI VAULT
-        </span>
-        <span className="liquid-card-token">{currency}</span>
-      </span>
-      <span className="liquid-card-purpose">Workspace wallet</span>
-      <span className="liquid-card-bottom">
-        <span>{cardholderName(name)}</span>
-        <span>{network.toUpperCase()}</span>
-      </span>
+      {!minimal && (
+        <>
+          <span className="liquid-card-top">
+            <span className="liquid-card-brand">
+              <ABMark size={25} tone="#262626" /> ABI VAULT
+            </span>
+            <span className="liquid-card-token">{currency}</span>
+          </span>
+          <span className="liquid-card-purpose">Workspace wallet</span>
+          <span className="liquid-card-bottom">
+            <span>{cardholderName(name)}</span>
+            <span>{network.toUpperCase()}</span>
+          </span>
+        </>
+      )}
+      {minimal && <span className="liquid-card-token liquid-card-minimal-token">{currency}</span>}
     </>
   );
   function highlight(e: PointerEvent<HTMLElement>) {

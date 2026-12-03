@@ -1,10 +1,11 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { ArrowDownToLine, ArrowRight, ArrowRightLeft, Check, Wallet } from "lucide-react";
 import "./treasury-funding.css";
 import { AllocationSelect } from "./allocation-select";
+import { SendUsdc } from "./send-usdc";
 import { CryptoDeposit } from "./crypto-deposit";
 import { workspaceJson, type Workspace, type WorkspaceFetcher } from "./workspace-client";
 export const previewTreasurySchema = z.object({
@@ -59,13 +60,16 @@ export function PreviewTestTreasury({
   gFetch,
   onChanged,
   onRefresh,
+  cardPayment,
 }: {
+  cardPayment?: ReactNode;
   profile: PreviewTreasuryProfile;
   workspaces: Workspace[];
   gFetch: WorkspaceFetcher;
   onChanged: () => Promise<void>;
   onRefresh: () => Promise<void>;
 }) {
+  const [depositOpen, setDepositOpen] = useState(true);
   const [review, setReview] = useState(false),
     [source, setSource] = useState(workspaces.find((w) => w.isDefault)?.id ?? ""),
     [target, setTarget] = useState(""),
@@ -189,6 +193,43 @@ export function PreviewTestTreasury({
             <small>USDC</small>
           </strong>
         </div>
+        <div className="abi-treasury-actions">
+          <Button
+            variant="ghost"
+            aria-expanded={depositOpen}
+            onClick={() => setDepositOpen(!depositOpen)}
+          >
+            Top up
+          </Button>
+          <SendUsdc compact allowedMode="external" gFetch={gFetch} onChanged={onChanged} />
+        </div>
+        {depositOpen && (
+          <section className="abi-funding-receive" aria-labelledby="treasury-deposit-title">
+            <header className="abi-funding-heading">
+              <ArrowDownToLine size={20} />
+              <div>
+                <h3 id="treasury-deposit-title">Top up with crypto</h3>
+                <p>Send test USDC directly to your account.</p>
+              </div>
+            </header>
+            <CryptoDeposit
+              compact
+              data={view}
+              busy={syncing}
+              error={depositError}
+              onAssetChange={() => {}}
+              onRefresh={() => void sync()}
+            />
+            <a
+              className="abi-funding-faucet"
+              href="https://faucet.circle.com/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Get Base Sepolia test USDC <ArrowRight size={15} />
+            </a>
+          </section>
+        )}
         <dl className="abi-treasury-breakdown">
           <div>
             <dt>On-chain treasury</dt>
@@ -223,30 +264,7 @@ export function PreviewTestTreasury({
         )}
       </header>
       <div className="abi-funding-columns">
-        <section className="abi-funding-receive" aria-labelledby="treasury-deposit-title">
-          <header className="abi-funding-heading">
-            <ArrowDownToLine size={20} />
-            <div>
-              <h3 id="treasury-deposit-title">Top up with crypto</h3>
-              <p>Send test USDC directly to your account.</p>
-            </div>
-          </header>
-          <CryptoDeposit
-            data={view}
-            busy={syncing}
-            error={depositError}
-            onAssetChange={() => {}}
-            onRefresh={() => void sync()}
-          />
-          <a
-            className="abi-funding-faucet"
-            href="https://faucet.circle.com/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Get Base Sepolia test USDC <ArrowRight size={15} />
-          </a>
-        </section>
+        {cardPayment}
         <section className="abi-funding-allocate" aria-labelledby="treasury-allocate-title">
           <header className="abi-funding-heading">
             <ArrowRightLeft size={20} />

@@ -28,6 +28,7 @@ import { workspaceJson, type Workspace, type WorkspaceFetcher } from "./workspac
 type KeyRow = {
   id: string;
   label?: string;
+  createdAt?: string;
   scopes: string[];
   expiresAt: string;
   revokedAt?: string;
@@ -49,6 +50,7 @@ export function WalletConnect({
   initialTab,
   onTabChange,
   cardOnly = false,
+  compactKeys = false,
 }: {
   workspace: Workspace;
   workspaces: Workspace[];
@@ -57,8 +59,10 @@ export function WalletConnect({
   readOnly: boolean;
   initialTab?: string;
   cardOnly?: boolean;
+  compactKeys?: boolean;
   onTabChange: (v: string) => void;
 }) {
+  const [showAllKeys, setShowAllKeys] = useState(false);
   const [tab, setTab] = useState(initialTab === "keys" ? "keys" : "setup"),
     [keys, setKeys] = useState<KeyRow[]>([]),
     [open, setOpen] = useState(false),
@@ -73,6 +77,12 @@ export function WalletConnect({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [requestKey, setRequestKey] = useState("");
+  const activeKeys = keys
+    .filter((k) => !k.revokedAt && Date.parse(k.expiresAt) > Date.now())
+    .sort(
+      (a, b) => Date.parse(b.createdAt ?? "1970-01-01") - Date.parse(a.createdAt ?? "1970-01-01"),
+    );
+  const visibleKeys = compactKeys ? (showAllKeys ? activeKeys : activeKeys.slice(0, 1)) : keys;
   const items = workspaces.filter((x) => x.orgId === w.orgId && (!cardOnly || x.id === w.id));
   const load = useCallback(async () => {
     const d = await workspaceJson(await gFetch("/v1/guardian/wallet-keys"));
@@ -293,8 +303,8 @@ export function WalletConnect({
             </section>
           )}
           <div className="abi-key-list">
-            {keys.length ? (
-              keys.map((k) => {
+            {visibleKeys.length ? (
+              visibleKeys.map((k) => {
                 const inactive = !!k.revokedAt || Date.parse(k.expiresAt) <= Date.now();
                 return (
                   <article key={k.id}>
@@ -357,6 +367,11 @@ export function WalletConnect({
               </div>
             )}
           </div>
+          {compactKeys && activeKeys.length > 1 && (
+            <Button variant="ghost" onClick={() => setShowAllKeys(!showAllKeys)}>
+              {showAllKeys ? "Show latest key" : `View all ${activeKeys.length} active keys`}
+            </Button>
+          )}
           <details className="abi-connection-status">
             <summary>
               <RefreshCw size={16} />

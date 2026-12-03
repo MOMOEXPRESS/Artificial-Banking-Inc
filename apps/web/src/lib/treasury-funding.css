@@ -273,3 +273,110 @@
     }
   }
 }
+/* Receiving and external sending live inside Account treasury. */
+.studio-console .abi-treasury-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 16px 28px;
+}
+.abi-treasury-title {
+  grid-column: 1;
+}
+.abi-treasury-balance {
+  grid-column: 1;
+  margin-top: 0;
+  align-self: start;
+}
+.abi-treasury-actions {
+  grid-column: 1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.abi-treasury-actions .abi-send-entry {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.abi-treasury-actions .abi-send-entry > div {
+  display: none;
+}
+.abi-treasury-summary > .abi-funding-receive {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  min-width: 0;
+}
+.abi-treasury-summary > .abi-treasury-breakdown {
+  grid-column: 1 / -1;
+  margin: 8px 0 0;
+}
+.abi-treasury-summary > .minimal-note {
+  grid-column: 1 / -1;
+}
+.abi-treasury-summary .abi-funding-heading {
+  display: none;
+}
+.abi-treasury-summary .abi-funding-faucet {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.abi-deposit-flow--compact .abi-deposit-choices {
+  gap: 12px;
+}
+.abi-deposit-flow--compact .abi-deposit-receiving {
+  gap: 14px;
+  padding-top: 12px;
+}
+.abi-deposit-flow--compact .abi-deposit-qr {
+  padding: 0;
+  background: transparent;
+}
+.abi-deposit-flow--compact .abi-deposit-address {
+  min-width: 0;
+}
+.abi-deposit-flow--compact .abi-deposit-address code {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.abi-deposit-flow--compact .abi-deposit-address p {
+  font-size: 12px;
+}
+.abi-deposit-flow--compact .abi-deposit-network-note {
+  font-size: 12px;
+}
+.abi-funding-columns > .abi-card-funding {
+  margin: 0;
+  padding: 0;
+}
+.abi-funding-columns > .abi-card-funding .abi-card-funding-body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+@media (max-width: 800px) {
+  .studio-console .abi-treasury-summary {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+  .abi-treasury-summary > .abi-funding-receive {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .abi-funding-columns {
+    grid-template-columns: 1fr;
+  }
+}
+.studio-console .abi-treasury-summary .abi-deposit-flow--compact {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.abi-treasury-summary .abi-deposit-flow--compact .abi-deposit-network-note {
+  margin-block: 10px;
+}
+.abi-treasury-summary .abi-deposit-flow--compact .abi-deposit-receiving {
+  padding-bottom: 0;
+}

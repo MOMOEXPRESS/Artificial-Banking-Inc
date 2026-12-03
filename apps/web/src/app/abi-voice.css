@@ -1571,3 +1571,109 @@
     margin-top: 24px;
   }
 }
+/* Overview: the selected card and its tabs share one row. */
+.abi-wallet-gallery-heading {
+  display: none;
+}
+.abi-wallet-gallery .abi-wallet-reveal .abi-wallet-cards {
+  padding-top: 0;
+}
+.liquid-card-minimal-token {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+}
+.abi-workspace-picker {
+  width: min(320px, calc(100vw - 32px));
+  padding: 18px;
+  border-radius: 16px;
+  background: #fafafaf5;
+  color: #262626;
+  box-shadow: 0 12px 32px #26334126;
+}
+.abi-workspace-picker h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+.abi-workspace-picker > input {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.abi-workspace-picker-list {
+  display: grid;
+  gap: 4px;
+  max-height: 190px;
+  overflow: auto;
+  margin-bottom: 16px;
+}
+.abi-workspace-picker-list > button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px;
+  text-align: left;
+  border-radius: 8px;
+}
+.abi-workspace-picker-list > button[aria-pressed="true"] {
+  background: #e6edf7;
+}
+.abi-workspace-picker-list span {
+  color: #525252;
+  font-size: 12px;
+}
+.abi-workspace-picker .abi-workspace-create-form {
+  border-top: 1px solid #e5e5e5;
+  padding-top: 14px;
+  gap: 10px;
+}
+.abi-workspace-picker input {
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #eaeaea;
+}
+.abi-workspace-picker label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.abi-social-requests,
+.abi-social-pending {
+  margin: 24px 0;
+}
+.abi-social-pending p {
+  color: #525252;
+  font-size: 13px;
+}
+.abi-send-friend-recipient {
+  display: grid;
+  gap: 8px;
+  padding: 16px 0;
+}
+@media (min-width: 801px) {
+  .reference-overview-grid {
+    align-items: start;
+    row-gap: 32px;
+  }
+  .reference-overview-grid > .reference-start,
+  .studio-console .reference-overview-grid > .reference-vault {
+    display: contents;
+  }
+  .reference-start > .minimal-checklist {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .reference-vault > .abi-wallet-pocket-host {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .reference-start > .abi-wallet-gallery {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0;
+  }
+  .reference-vault > .abi-overview-card-details {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 0;
+  }
+}

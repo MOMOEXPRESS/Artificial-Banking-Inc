@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getAddress } from "viem";
 import { accountId, formatMicroToUsdc, parseUsdcToMicro } from "@policyvault/common";
 import { commerceDatabase, store } from "./store.js";
+import { recordNotification } from "./notifications.js";
 import { activeChain } from "./chain/network.js";
 
 const receiptSchema = z.object({
@@ -75,11 +76,17 @@ export function resolveAbiRecipient(code: string) {
   return { orgId: org.id, name: org.name, address: getAddress(address) };
 }
 export function contacts(orgId: string) {
-  return commerceDatabase()
+  const rows = commerceDatabase()
     .prepare(
-      "SELECT id,label,receiving_code AS receivingCode FROM account_transfer_contacts WHERE org_id=? ORDER BY label COLLATE NOCASE",
+      "SELECT id,label,recipient_org_id AS recipientOrgId FROM account_transfer_contacts WHERE org_id=? ORDER BY label COLLATE NOCASE",
     )
-    .all(orgId) as { id: string; label: string; receivingCode: string }[];
+    .all(orgId) as { id: string; label: string; recipientOrgId: string }[];
+  return rows.flatMap((r) => {
+    const recipient = store.getOrg(r.recipientOrgId);
+    if (!recipient || recipient.status !== "active" || !store.getVaultAddress(recipient.id))
+      return [];
+    return [{ id: r.id, label: r.label, receivingCode: receivingCode(recipient.id) }];
+  });
 }
 export function saveContact(orgId: string, label: string, code: string) {
   const recipient = resolveAbiRecipient(code);
@@ -104,6 +111,123 @@ export function removeContact(orgId: string, id: string) {
   commerceDatabase()
     .prepare("DELETE FROM account_transfer_contacts WHERE org_id=? AND id=?")
     .run(orgId, id);
+}
+type ContactRequest = {
+  id: string;
+  sourceOrgId: string;
+  targetOrgId: string;
+  status: string;
+  createdAt: string;
+};
+function requestRows(orgId: string) {
+  return commerceDatabase()
+    .prepare(
+      "SELECT id,source_org_id AS sourceOrgId,target_org_id AS targetOrgId,status,created_at AS createdAt FROM account_contact_requests WHERE (source_org_id=? OR target_org_id=?) AND status='pending' ORDER BY created_at DESC",
+    )
+    .all(orgId, orgId) as ContactRequest[];
+}
+export function contactRequests(orgId: string) {
+  // Existing one-way contacts become requests too, so earlier additions reach their recipient.
+  const db = commerceDatabase();
+  const legacy = db
+    .prepare(
+      "SELECT c.org_id AS source,c.recipient_org_id AS target FROM account_transfer_contacts c JOIN orgs a ON a.id=c.org_id JOIN orgs b ON b.id=c.recipient_org_id LEFT JOIN account_contact_requests r ON r.source_org_id=c.org_id AND r.target_org_id=c.recipient_org_id WHERE (c.org_id=? OR c.recipient_org_id=?) AND r.id IS NULL AND a.status='active' AND b.status='active'",
+    )
+    .all(orgId, orgId) as { source: string; target: string }[];
+  for (const row of legacy) {
+    const mutual = !!db
+      .prepare("SELECT id FROM account_transfer_contacts WHERE org_id=? AND recipient_org_id=?")
+      .get(row.target, row.source);
+    const id = randomUUID(),
+      now = new Date().toISOString();
+    const result = db
+      .prepare(
+        "INSERT OR IGNORE INTO account_contact_requests(id,source_org_id,target_org_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+      )
+      .run(id, row.source, row.target, mutual ? "accepted" : "pending", now, now);
+    if (result.changes && !mutual)
+      recordNotification(row.target, "social.contact_requested", {
+        name: store.getOrg(row.source)?.name ?? "An ABI account",
+        requestId: id,
+      });
+  }
+  const rows = requestRows(orgId);
+  const view = (r: ContactRequest, other: string) => ({
+    id: r.id,
+    name: store.getOrg(other)?.name ?? "ABI account",
+    publicId: socialProfile(other).publicId,
+    createdAt: r.createdAt,
+  });
+  return {
+    incoming: rows.filter((r) => r.targetOrgId === orgId).map((r) => view(r, r.sourceOrgId)),
+    outgoing: rows.filter((r) => r.sourceOrgId === orgId).map((r) => view(r, r.targetOrgId)),
+  };
+}
+export function requestContact(orgId: string, label: string, code: string) {
+  const recipient = resolveAbiRecipient(code);
+  if (recipient.orgId === orgId) throw new Error("Choose another ABI account.");
+  const db = commerceDatabase();
+  const existing = db
+    .prepare(
+      "SELECT id,status FROM account_contact_requests WHERE source_org_id=? AND target_org_id=?",
+    )
+    .get(orgId, recipient.orgId) as { id: string; status: string } | undefined;
+  if (existing?.status === "pending" || existing?.status === "accepted")
+    return { id: existing.id, status: existing.status };
+  const dayAgo = new Date(Date.now() - 86400000).toISOString();
+  const sent = db
+    .prepare(
+      "SELECT count(*) AS n FROM account_contact_requests WHERE source_org_id=? AND updated_at>?",
+    )
+    .get(orgId, dayAgo) as { n: number };
+  const pending = db
+    .prepare(
+      "SELECT count(*) AS n FROM account_contact_requests WHERE target_org_id=? AND status='pending'",
+    )
+    .get(recipient.orgId) as { n: number };
+  if (sent.n >= 20 || pending.n >= 100 || existing)
+    throw new Error("Contact request unavailable. Please try again later.");
+  const id = randomUUID(),
+    now = new Date().toISOString();
+  db.transaction(() => {
+    saveContact(orgId, label, code);
+    db.prepare(
+      "INSERT INTO account_contact_requests(id,source_org_id,target_org_id,status,created_at,updated_at) VALUES(?,?,?,'pending',?,?)",
+    ).run(id, orgId, recipient.orgId, now, now);
+    recordNotification(recipient.orgId, "social.contact_requested", {
+      name: store.getOrg(orgId)?.name ?? "An ABI account",
+      requestId: id,
+    });
+  })();
+  return { id, status: "pending" };
+}
+export function respondContact(orgId: string, id: string, accept: boolean) {
+  const db = commerceDatabase();
+  const r = db
+    .prepare(
+      "SELECT id,source_org_id AS sourceOrgId,target_org_id AS targetOrgId,status,created_at AS createdAt FROM account_contact_requests WHERE id=? AND target_org_id=?",
+    )
+    .get(id, orgId) as ContactRequest | undefined;
+  if (!r) throw new Error("Contact request not found.");
+  if (r.status !== "pending") return { ok: true, status: r.status };
+  db.transaction(() => {
+    if (accept) {
+      const source = store.getOrg(r.sourceOrgId),
+        target = store.getOrg(orgId);
+      if (!source || !target) throw new Error("This ABI account is unavailable.");
+      saveContact(orgId, source.name, receivingCode(source.id));
+      saveContact(source.id, target.name, receivingCode(orgId));
+    }
+    db.prepare(
+      "UPDATE account_contact_requests SET status=?,updated_at=? WHERE id=? AND target_org_id=? AND status='pending'",
+    ).run(accept ? "accepted" : "declined", new Date().toISOString(), id, orgId);
+    if (accept)
+      recordNotification(r.sourceOrgId, "social.contact_accepted", {
+        name: store.getOrg(orgId)?.name ?? "An ABI account",
+        requestId: id,
+      });
+  })();
+  return { ok: true, status: accept ? "accepted" : "declined" };
 }
 export function recentRecipients(orgId: string) {
   return commerceDatabase()

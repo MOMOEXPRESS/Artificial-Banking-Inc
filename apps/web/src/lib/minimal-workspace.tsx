@@ -5,6 +5,7 @@ import type { AgentKey, OrgView, View } from "./console-types";
 import { marketplaceJson } from "./marketplace-catalog";
 import { Icon } from "./ui";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LiquidWalletCard } from "./liquid-wallet-card";
 import { AgentLogoCluster } from "./agent-logo-cluster";
 type Fetcher = (path: string, init?: RequestInit) => Promise<Response>;
@@ -84,6 +85,7 @@ export function MinimalOverview({
   const detailsPanel = useRef<HTMLElement>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
+  const [workspaceQuery, setWorkspaceQuery] = useState("");
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
   const createKey = useRef("");
@@ -245,6 +247,7 @@ export function MinimalOverview({
                         inert={index !== activeIndex}
                       >
                         <LiquidWalletCard
+                          minimal
                           name={item.name}
                           network={
                             testnetPreview
@@ -265,11 +268,6 @@ export function MinimalOverview({
                             });
                           }}
                         />
-                        <p>
-                          {item.name}
-                          {item.isDefault ? " · General workspace" : " · Workspace"}{" "}
-                          <span>{item.balance.availableUsdc} USDC</span>
-                        </p>
                       </div>
                     ))}
                   </div>
@@ -290,17 +288,87 @@ export function MinimalOverview({
         >
           <div className="abi-wallet-home abi-wallet-pocket-host" data-open={walletOpen}>
             {gFetch && walletOpen && (
-              <button
-                className="abi-wallet-add"
-                aria-label="Create workspace"
-                onClick={() => {
-                  createKey.current = crypto.randomUUID();
-                  setCreateError("");
-                  setCreateOpen(true);
+              <Popover
+                open={createOpen}
+                onOpenChange={(v) => {
+                  if (!creating) {
+                    setCreateOpen(v);
+                    if (v) {
+                      createKey.current = crypto.randomUUID();
+                      setCreateError("");
+                      setWorkspaceQuery("");
+                    }
+                  }
                 }}
               >
-                <Plus size={21} />
-              </button>
+                <PopoverTrigger asChild>
+                  <button type="button" className="abi-wallet-add" aria-label="Manage workspaces">
+                    <Plus size={21} />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  className="abi-workspace-picker"
+                  align="center"
+                  side="bottom"
+                  sideOffset={10}
+                >
+                  <h3>Workspaces</h3>
+                  <input
+                    aria-label="Find workspace"
+                    placeholder="Find a workspace"
+                    value={workspaceQuery}
+                    onChange={(e) => setWorkspaceQuery(e.target.value)}
+                  />
+                  <div className="abi-workspace-picker-list">
+                    {workspaces
+                      .filter((w) => w.name.toLowerCase().includes(workspaceQuery.toLowerCase()))
+                      .map((w) => (
+                        <button
+                          key={w.id}
+                          type="button"
+                          aria-pressed={w.id === activeWorkspaceId}
+                          onClick={() => {
+                            selectedCard.current = w.id;
+                            setActiveId(w.id);
+                            onChooseWorkspace?.(w.id);
+                            cardTrack.current?.scrollTo({
+                              left:
+                                workspaces.findIndex((x) => x.id === w.id) *
+                                (cardTrack.current?.clientWidth ?? 0),
+                              behavior: "smooth",
+                            });
+                            setCreateOpen(false);
+                          }}
+                        >
+                          {w.name}
+                          <span>{w.id === activeWorkspaceId ? "Selected" : "Open"}</span>
+                        </button>
+                      ))}
+                  </div>
+                  <form
+                    className="abi-workspace-create-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void createWorkspace();
+                    }}
+                  >
+                    <label>
+                      New workspace
+                      <input
+                        maxLength={80}
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Workspace name"
+                      />
+                    </label>
+                    {createError && <p role="alert">{createError}</p>}
+                    <button disabled={creating || !name.trim()} type="submit">
+                      {creating ? "Creating…" : "Create workspace"}
+                    </button>
+                  </form>
+                </PopoverContent>
+              </Popover>
             )}
             <button
               className="abi-wallet-cover"
@@ -346,39 +414,6 @@ export function MinimalOverview({
             )}
         </section>
       </div>
-      <Dialog
-        open={createOpen}
-        onOpenChange={(v) => {
-          if (!creating) setCreateOpen(v);
-        }}
-      >
-        <DialogContent className="abi-send-dialog">
-          <DialogTitle>Create workspace</DialogTitle>
-          <DialogDescription>Add a card to your wallet for a separate workspace.</DialogDescription>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void createWorkspace();
-            }}
-            className="abi-workspace-create-form"
-          >
-            <label>
-              Workspace name
-              <input
-                autoFocus
-                maxLength={80}
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </label>
-            {createError && <p role="alert">{createError}</p>}
-            <button disabled={creating || !name.trim()} type="submit">
-              {creating ? "Creating…" : "Create workspace"}
-            </button>
-          </form>
-        </DialogContent>
-      </Dialog>
     </section>
   );
 }
@@ -748,7 +783,7 @@ export function MinimalBilling({
   initialTab?: string | null;
   onTabChange?: (tab: string) => void;
   sections?: Record<string, ReactNode>;
-  fundingContent?: ReactNode;
+  fundingContent?: ReactNode | ((cardPayment: ReactNode) => ReactNode);
   testnetPreview?: boolean;
 }) {
   const [tab, setTab] = useState(
@@ -840,6 +875,64 @@ export function MinimalBilling({
       setBusy(false);
     }
   }
+  const cardPayment = data && testnetPreview && (
+    <section
+      id="billing-card-payment"
+      className="abi-card-funding"
+      aria-label="Stripe card payments"
+    >
+      <header className="abi-funding-heading">
+        <CreditCard size={22} />
+        <div>
+          <h2>Pay by card</h2>
+          <p>Secure card payments through Stripe.</p>
+        </div>
+      </header>
+      <div className="abi-card-funding-body">
+        <div>
+          <p>USD credit balance</p>
+          <strong>{usd(data.creditCents)}</strong>
+          {data.debtCents > 0 && <p>Amount to resolve: {usd(data.debtCents)}</p>}
+          <div className="minimal-actions">
+            <label>
+              Amount (USD)
+              <input
+                inputMode="decimal"
+                aria-label="Card credit amount"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                disabled={busy || readOnly || !data.cardFundingAvailable}
+              />
+            </label>
+            <button
+              className="minimal-primary"
+              disabled={busy || readOnly || !data.cardFundingAvailable}
+              onClick={() => void checkout(false)}
+            >
+              Add USD credits
+            </button>
+          </div>
+          <p className="minimal-note">
+            USD credits are separate from test USDC. Card payments do not convert into crypto or
+            fund agent allowances.
+          </p>
+        </div>
+        <div>
+          <p>Payment method</p>
+          <p>{data.method?.label ?? "No saved card"}</p>
+          <button
+            disabled={busy || readOnly || !data.cardFundingAvailable}
+            onClick={() => void checkout(true)}
+          >
+            {data.method ? "Replace card" : "Add card"}
+          </button>
+          {!data.cardFundingAvailable && (
+            <p className="minimal-note">Card payments are not enabled for this deployment yet.</p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
   return (
     <section className="minimal-page">
       <header className="minimal-page-heading">
@@ -881,68 +974,8 @@ export function MinimalBilling({
             id="billing-crypto-deposits"
             className={testnetPreview ? "abi-preview-deposits" : "abi-crypto-deposits"}
           >
-            {fundingContent}
+            {typeof fundingContent === "function" ? fundingContent(cardPayment) : fundingContent}
           </div>
-        )}
-        {data && testnetPreview && (
-          <section
-            id="billing-card-payment"
-            className="abi-card-funding"
-            aria-label="Stripe card payments"
-          >
-            <header className="abi-funding-heading">
-              <CreditCard size={22} />
-              <div>
-                <h2>Pay by card</h2>
-                <p>Secure card payments through Stripe.</p>
-              </div>
-            </header>
-            <div className="abi-card-funding-body">
-              <div>
-                <p>USD credit balance</p>
-                <strong>{usd(data.creditCents)}</strong>
-                {data.debtCents > 0 && <p>Amount to resolve: {usd(data.debtCents)}</p>}
-                <div className="minimal-actions">
-                  <label>
-                    Amount (USD)
-                    <input
-                      inputMode="decimal"
-                      aria-label="Card credit amount"
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      disabled={busy || readOnly || !data.cardFundingAvailable}
-                    />
-                  </label>
-                  <button
-                    className="minimal-primary"
-                    disabled={busy || readOnly || !data.cardFundingAvailable}
-                    onClick={() => void checkout(false)}
-                  >
-                    Add USD credits
-                  </button>
-                </div>
-                <p className="minimal-note">
-                  USD credits are separate from test USDC. Card payments do not convert into crypto
-                  or fund agent allowances.
-                </p>
-              </div>
-              <div>
-                <p>Payment method</p>
-                <p>{data.method?.label ?? "No saved card"}</p>
-                <button
-                  disabled={busy || readOnly || !data.cardFundingAvailable}
-                  onClick={() => void checkout(true)}
-                >
-                  {data.method ? "Replace card" : "Add card"}
-                </button>
-                {!data.cardFundingAvailable && (
-                  <p className="minimal-note">
-                    Card payments are not enabled for this deployment yet.
-                  </p>
-                )}
-              </div>
-            </div>
-          </section>
         )}
         {data && !testnetPreview && (
           <>

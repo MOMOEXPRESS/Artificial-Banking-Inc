@@ -1407,10 +1407,11 @@ export default function Console() {
                           }
                         : {}),
                     }}
-                    fundingContent={
+                    fundingContent={(cardPayment) =>
                       org?.actor?.role === "owner" || session.guardianKey ? (
                         <AccountTreasury
                           key={session.orgId}
+                          cardPayment={cardPayment}
                           workspaces={workspaceState.items.filter((w) => w.orgId === session.orgId)}
                           gFetch={gFetch}
                           onChanged={refreshWallets}

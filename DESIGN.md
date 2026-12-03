@@ -189,3 +189,14 @@ carousel beneath the checklist on the left. The selected workspace’s Access ke
 Settings and Activity tabs sit beneath the wallet on the right, reusing the existing
 scoped-key creation, spending limits, purchase controls and card status components.
 Selecting a card keeps the user in Overview and updates the adjacent controls.
+
+Overview refinement: the selected card and detail tabs share the same desktop grid
+row. The Overview card retains its glass material, watermark and USDC token only;
+repeated workspace, vault, network and balance captions are removed. A compact
+anchored workspace picker combines selection and creation. Embedded keys show the
+newest active key, with an explicit expansion for other active keys; expired and
+revoked keys remain available in the full Connect management surface. Billing's
+Account treasury includes compact asset/network receiving controls, verified QR and
+copy address, plus an external Send action. Card payment and allocation occupy the
+next row. Social has account lookup, contact requests, Accept/Decline and per-contact
+Send; receiving-code entry and mixed external transfer navigation are removed.

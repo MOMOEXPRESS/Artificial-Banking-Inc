@@ -62,6 +62,8 @@ after(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 type Payload = {
+  id?: string;
+  requests: { incoming: { id: string; name: string }[]; outgoing: { id: string; name: string }[] };
   receivingCode: string;
   contacts: { id: string; label: string }[];
   recentRecipients: { address: string }[];
@@ -123,6 +125,116 @@ describe("ABI account transfers", () => {
     assert.equal(broadcasts, before);
     const stranger = org();
     assert.equal((await call(stranger.guardianKey, "GET", route)).body.contacts.length, 0);
+  });
+  it("delivers contact requests to the recipient and accepts into both accounts exactly once", async () => {
+    const a = org(),
+      b = org(),
+      stranger = org();
+    const sent = await call(a.guardianKey, "POST", route + "/contacts", {
+      label: "Friend",
+      receivingCode: transfers.receivingCode(b.id),
+    });
+    assert.equal(sent.status, 200);
+    const incoming = (await call(b.guardianKey, "GET", route)).body.requests.incoming;
+    assert.equal(incoming.length, 1);
+    assert.equal((await call(a.guardianKey, "GET", route)).body.requests.outgoing.length, 1);
+    assert.equal((await call(stranger.guardianKey, "GET", route)).body.requests.incoming.length, 0);
+    assert.equal(
+      (
+        await call(
+          stranger.guardianKey,
+          "POST",
+          route + "/contact-requests/" + incoming[0].id + "/respond",
+          { accept: true },
+        )
+      ).status,
+      400,
+    );
+    await call(a.guardianKey, "POST", route + "/contacts", {
+      label: "Friend",
+      receivingCode: transfers.receivingCode(b.id),
+    });
+    assert.equal((await call(b.guardianKey, "GET", route)).body.requests.incoming.length, 1);
+    const accepted = await call(
+      b.guardianKey,
+      "POST",
+      route + "/contact-requests/" + incoming[0].id + "/respond",
+      { accept: true },
+    );
+    assert.equal(accepted.status, 200);
+    assert.equal(transfers.contacts(a.id).length, 1);
+    assert.equal(transfers.contacts(b.id).length, 1);
+    assert.equal(
+      transfers.resolveAbiRecipient(transfers.contacts(b.id)[0].receivingCode).orgId,
+      a.id,
+    );
+    await call(b.guardianKey, "POST", route + "/contact-requests/" + incoming[0].id + "/respond", {
+      accept: true,
+    });
+    assert.equal(transfers.contacts(b.id).length, 1);
+    assert.equal((await call(b.guardianKey, "GET", route)).body.requests.incoming.length, 0);
+    const notices = (await fetch(base + "/v1/guardian/notifications", {
+      headers: { authorization: `Bearer ${b.guardianKey}` },
+    }).then((r) => r.json())) as { notifications: { kind: string }[] };
+    assert.ok(notices.notifications.some((n) => n.kind === "social.contact_requested"));
+    assert.equal(broadcasts, 0);
+  });
+  it("declining a contact request does not create reciprocal contact or transfer funds", async () => {
+    const a = org(),
+      b = org();
+    await call(a.guardianKey, "POST", route + "/contacts", {
+      label: "Friend",
+      receivingCode: transfers.receivingCode(b.id),
+    });
+    const id = (await call(b.guardianKey, "GET", route)).body.requests.incoming[0].id;
+    assert.equal(
+      (
+        await call(b.guardianKey, "POST", route + "/contact-requests/" + id + "/respond", {
+          accept: false,
+        })
+      ).status,
+      200,
+    );
+    assert.equal(transfers.contacts(b.id).length, 0);
+    assert.equal((await call(b.guardianKey, "GET", route)).body.requests.incoming.length, 0);
+    assert.equal(
+      (
+        await call(a.guardianKey, "POST", route + "/contacts", {
+          label: "Friend",
+          receivingCode: transfers.receivingCode(b.id),
+        })
+      ).status,
+      400,
+    );
+  });
+  it("surfaces earlier one-way contacts as recipient requests without duplicating notifications", async () => {
+    const a = org(),
+      b = org();
+    transfers.saveContact(a.id, "Earlier friend", transfers.receivingCode(b.id));
+    const first = (await call(b.guardianKey, "GET", route)).body.requests.incoming;
+    const second = (await call(b.guardianKey, "GET", route)).body.requests.incoming;
+    assert.equal(first.length, 1);
+    assert.equal(second[0].id, first[0].id);
+    await call(b.guardianKey, "POST", route + "/contact-requests/" + first[0].id + "/respond", {
+      accept: true,
+    });
+    assert.equal(transfers.contacts(b.id).length, 1);
+  });
+  it("refreshes a saved account proof after its original receiving code expires", () => {
+    const a = org(),
+      b = org();
+    transfers.saveContact(a.id, "Long-time friend", transfers.receivingCode(b.id));
+    const originalNow = Date.now,
+      future = Date.now() + 31 * 86400000;
+    try {
+      Date.now = () => future;
+      assert.equal(
+        transfers.resolveAbiRecipient(transfers.contacts(a.id)[0].receivingCode).orgId,
+        b.id,
+      );
+    } finally {
+      Date.now = originalNow;
+    }
   });
   it("keeps contacts private and makes review non-executing", async () => {
     const a = org(),

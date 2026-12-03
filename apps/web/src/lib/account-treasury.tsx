@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import { AllocationSelect } from "./allocation-select";
 import { AccountAllocations } from "./account-allocations";
 import {
@@ -15,11 +16,13 @@ export function AccountTreasury({
   gFetch,
   onChanged,
   readOnly,
+  cardPayment,
 }: {
   workspaces: Workspace[];
   gFetch: WorkspaceFetcher;
   onChanged: () => Promise<void>;
   readOnly: boolean;
+  cardPayment?: ReactNode;
 }) {
   const inFlight = useRef(false);
   const previewInFlight = useRef(false);
@@ -84,6 +87,7 @@ export function AccountTreasury({
     return (
       <PreviewTestTreasury
         profile={preview}
+        cardPayment={cardPayment}
         workspaces={workspaces}
         gFetch={gFetch}
         onChanged={onChanged}

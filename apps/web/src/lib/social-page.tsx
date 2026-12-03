@@ -10,7 +10,16 @@ const accountSchema = z.object({
   publicId: z.string(),
   receivingCode: z.string(),
 });
+const requestSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  publicId: z.string(),
+  createdAt: z.string(),
+});
 const profileSchema = z.object({
+  requests: z
+    .object({ incoming: z.array(requestSchema), outgoing: z.array(requestSchema) })
+    .default({ incoming: [], outgoing: [] }),
   publicId: z.string(),
   emailDiscoverable: z.boolean(),
   receivingCode: z.string(),
@@ -37,8 +46,6 @@ export function SocialPage({
   const [query, setQuery] = useState(""),
     [results, setResults] = useState<z.infer<typeof accountSchema>[] | null>(null),
     [busy, setBusy] = useState(false);
-  const [code, setCode] = useState(""),
-    [label, setLabel] = useState("");
   const [selected, setSelected] = useState<{
     recipient: string;
     label: string;
@@ -50,7 +57,16 @@ export function SocialPage({
     setProfile(data);
   }, [gFetch]);
   useEffect(() => {
-    void load().catch((e) => setError(e.message));
+    const refresh = () => {
+      if (!document.hidden) void load().catch((e) => setError(e.message));
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [load]);
   async function search() {
     setBusy(true);
@@ -84,10 +100,26 @@ export function SocialPage({
         }),
       );
       await load();
-      setNotice("Contact saved.");
+      setNotice("Contact request sent. They can accept it in Social.");
       setResults(null);
-      setCode("");
-      setLabel("");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function respond(id: string, accept: boolean) {
+    setBusy(true);
+    setError("");
+    try {
+      await workspaceJson(
+        await gFetch(`/v1/guardian/transfers/contact-requests/${encodeURIComponent(id)}/respond`, {
+          method: "POST",
+          body: JSON.stringify({ accept }),
+        }),
+      );
+      await load();
+      setNotice(accept ? "Contact added to both accounts." : "Contact request declined.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -154,7 +186,8 @@ export function SocialPage({
             await onChanged();
             await load();
           }}
-          compact
+          hideTrigger
+          allowedMode="friend"
           selectedRecipient={selected}
         />
       </header>
@@ -202,6 +235,36 @@ export function SocialPage({
               </span>
             </label>
           </section>
+          {!!profile.requests.incoming.length && (
+            <section className="abi-social-requests" aria-label="Contact requests">
+              <h3>Contact requests</h3>
+              {profile.requests.incoming.map((r) => (
+                <div className="abi-social-person" key={r.id}>
+                  <span className="abi-social-avatar">
+                    <Users size={20} />
+                  </span>
+                  <div>
+                    <strong>{r.name}</strong>
+                    <small>{r.publicId}</small>
+                  </div>
+                  <button disabled={busy} onClick={() => void respond(r.id, true)}>
+                    Accept
+                  </button>
+                  <button disabled={busy} onClick={() => void respond(r.id, false)}>
+                    Decline
+                  </button>
+                </div>
+              ))}
+            </section>
+          )}
+          {!!profile.requests.outgoing.length && (
+            <section className="abi-social-pending" aria-label="Sent requests">
+              <h3>Sent requests</h3>
+              {profile.requests.outgoing.map((r) => (
+                <p key={r.id}>{r.name} · Awaiting response</p>
+              ))}
+            </section>
+          )}
           <form
             className="abi-social-search"
             onSubmit={(e) => {
@@ -285,64 +348,6 @@ export function SocialPage({
               </p>
             )}
           </div>
-          {profile.recentRecipients.length > 0 && (
-            <section className="abi-social-recent">
-              <h3>Recent recipients</h3>
-              {profile.recentRecipients.map((person) => (
-                <div className="abi-social-person" key={person.address}>
-                  <span className="abi-social-avatar">
-                    <ArrowUpRight size={19} />
-                  </span>
-                  <div>
-                    <strong>{person.label}</strong>
-                    <small>
-                      {person.address.slice(0, 8)}…{person.address.slice(-6)}
-                    </small>
-                  </div>
-                  <button
-                    onClick={() =>
-                      send(
-                        person.receivingCode || person.address,
-                        person.label,
-                        person.receivingCode ? "friend" : "external",
-                      )
-                    }
-                  >
-                    Send
-                  </button>
-                </div>
-              ))}
-            </section>
-          )}
-          <details className="abi-social-code">
-            <summary>Add with a receiving code</summary>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void save(code, label);
-              }}
-            >
-              <label>
-                Contact name
-                <input
-                  value={label}
-                  maxLength={80}
-                  required
-                  onChange={(e) => setLabel(e.target.value)}
-                />
-              </label>
-              <label>
-                ABI receiving code
-                <textarea
-                  value={code}
-                  required
-                  maxLength={3000}
-                  onChange={(e) => setCode(e.target.value)}
-                />
-              </label>
-              <button disabled={busy || !code.trim() || !label.trim()}>Add contact</button>
-            </form>
-          </details>
         </>
       )}
     </section>

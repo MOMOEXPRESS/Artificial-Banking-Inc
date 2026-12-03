@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { ArrowUpRight, Copy, Check, UserRound, Wallet, Trash2 } from "lucide-react";
+import { ArrowUpRight, UserRound, Wallet, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { workspaceJson, type WorkspaceFetcher } from "./workspace-client";
@@ -55,6 +55,8 @@ export function SendUsdc({
   onChanged,
   selectedRecipient,
   compact = false,
+  hideTrigger = false,
+  allowedMode,
 }: {
   gFetch: WorkspaceFetcher;
   onChanged: () => Promise<void>;
@@ -65,10 +67,12 @@ export function SendUsdc({
     requestId: string;
   };
   compact?: boolean;
+  hideTrigger?: boolean;
+  allowedMode?: "friend" | "external";
 }) {
   const [open, setOpen] = useState(false),
     [profile, setProfile] = useState<Profile | null>(null),
-    [mode, setMode] = useState<"friend" | "external">("friend"),
+    [mode, setMode] = useState<"friend" | "external">(allowedMode ?? "friend"),
     [recipient, setRecipient] = useState(""),
     [amount, setAmount] = useState(""),
     [label, setLabel] = useState(""),
@@ -77,7 +81,6 @@ export function SendUsdc({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [uncertain, setUncertain] = useState(false),
-    [copied, setCopied] = useState(false),
     [complete, setComplete] = useState(false);
   const flight = useRef(false),
     proof = useRef<Review | null>(null);
@@ -100,7 +103,6 @@ export function SendUsdc({
     setOpen(true);
     setError("");
     setNotice("");
-    setCopied(false);
     setComplete(false);
     setApproval(null);
     if (proof.current) {
@@ -218,25 +220,6 @@ export function SendUsdc({
       setBusy(false);
     }
   }
-  async function save() {
-    setBusy(true);
-    setError("");
-    try {
-      await workspaceJson(
-        await gFetch("/v1/guardian/transfers/contacts", {
-          method: "POST",
-          body: JSON.stringify({ label, receivingCode: recipient.trim() }),
-        }),
-      );
-      await load();
-      setLabel("");
-      setNotice("Contact saved to this ABI account.");
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
   async function remove(id: string) {
     setBusy(true);
     setError("");
@@ -287,13 +270,21 @@ export function SendUsdc({
   }
   return (
     <section className={`abi-send-entry ${compact ? "abi-send-entry--compact" : ""}`}>
-      <div>
-        <h3>Send USDC</h3>
-        <p>To an ABI friend or an external wallet on Base Sepolia.</p>
-      </div>
-      <Button onClick={() => void launch()}>
-        <ArrowUpRight size={16} /> {compact ? "Transfer options" : "Send"}
-      </Button>
+      {!hideTrigger && (
+        <>
+          <div>
+            <h3>Send USDC</h3>
+            <p>
+              {allowedMode === "external"
+                ? "To an external wallet on Base Sepolia."
+                : "To an ABI friend or an external wallet on Base Sepolia."}
+            </p>
+          </div>
+          <Button onClick={() => void launch()}>
+            <ArrowUpRight size={16} /> Send
+          </Button>
+        </>
+      )}
       <Dialog
         open={open}
         onOpenChange={(next) => {
@@ -433,84 +424,45 @@ export function SendUsdc({
                   ))}
                 </div>
               )}
-              <div className="abi-send-modes">
-                <Button
-                  variant={mode === "friend" ? "default" : "ghost"}
-                  aria-pressed={mode === "friend"}
-                  disabled={busy}
-                  onClick={() => {
-                    setMode("friend");
-                    setRecipient("");
-                    setError("");
-                  }}
-                >
-                  <UserRound size={16} />
-                  ABI friend
-                </Button>
-                <Button
-                  variant={mode === "external" ? "default" : "ghost"}
-                  aria-pressed={mode === "external"}
-                  disabled={busy}
-                  onClick={() => {
-                    setMode("external");
-                    setRecipient("");
-                    setError("");
-                  }}
-                >
-                  <Wallet size={16} />
-                  External wallet
-                </Button>
-              </div>
+              {!allowedMode && (
+                <div className="abi-send-modes">
+                  <Button
+                    variant={mode === "friend" ? "default" : "ghost"}
+                    aria-pressed={mode === "friend"}
+                    disabled={busy}
+                    onClick={() => {
+                      setMode("friend");
+                      setRecipient("");
+                      setError("");
+                    }}
+                  >
+                    <UserRound size={16} />
+                    ABI friend
+                  </Button>
+                  <Button
+                    variant={mode === "external" ? "default" : "ghost"}
+                    aria-pressed={mode === "external"}
+                    disabled={busy}
+                    onClick={() => {
+                      setMode("external");
+                      setRecipient("");
+                      setError("");
+                    }}
+                  >
+                    <Wallet size={16} />
+                    External wallet
+                  </Button>
+                </div>
+              )}
               {mode === "friend" ? (
-                <>
-                  <label>
-                    Saved contacts
-                    <select
-                      value={
-                        profile?.contacts.some((c) => c.receivingCode === recipient)
-                          ? recipient
-                          : ""
-                      }
-                      onChange={(e) => setRecipient(e.target.value)}
-                      disabled={busy}
-                    >
-                      <option value="">Choose a contact or paste a code</option>
-                      {profile?.contacts.map((c) => (
-                        <option key={c.id} value={c.receivingCode}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    ABI receiving code
-                    <textarea
-                      value={recipient}
-                      onChange={(e) => setRecipient(e.target.value)}
-                      maxLength={3000}
-                      rows={2}
-                      placeholder="Ask your friend for their ABI receiving code"
-                      disabled={busy}
-                    />
-                  </label>
-                  <div className="abi-send-save">
-                    <input
-                      aria-label="Contact name"
-                      value={label}
-                      onChange={(e) => setLabel(e.target.value)}
-                      maxLength={80}
-                      placeholder="Name this contact"
-                      disabled={busy}
-                    />
-                    <Button
-                      variant="ghost"
-                      disabled={busy || !recipient.trim() || !label.trim()}
-                      onClick={() => void save()}
-                    >
-                      Save contact
-                    </Button>
-                  </div>
-                </>
+                <div className="abi-send-friend-recipient">
+                  <span>To</span>
+                  <strong>
+                    {label ||
+                      profile?.contacts.find((c) => c.receivingCode === recipient)?.label ||
+                      "ABI contact"}
+                  </strong>
+                </div>
               ) : (
                 <label>
                   Base Sepolia receiving address
@@ -540,7 +492,7 @@ export function SendUsdc({
               >
                 {busy ? "Checking…" : "Review transfer"}
               </Button>
-              {!!profile?.recentRecipients.length && (
+              {!allowedMode && !!profile?.recentRecipients.length && (
                 <div className="abi-send-recents">
                   <h4>Recent recipients</h4>
                   {profile.recentRecipients.map((r) => (
@@ -561,7 +513,7 @@ export function SendUsdc({
                   ))}
                 </div>
               )}
-              {!!profile?.contacts.length && (
+              {!allowedMode && !!profile?.contacts.length && (
                 <details>
                   <summary>Manage contacts</summary>
                   {profile.contacts.map((c) => (
@@ -577,35 +529,6 @@ export function SendUsdc({
                       </Button>
                     </div>
                   ))}
-                </details>
-              )}
-              {profile && (
-                <details className="abi-send-receive">
-                  <summary>Receive from an ABI friend</summary>
-                  <p>
-                    Share this code with your friend. It identifies this account treasury and
-                    expires in 30 days.
-                  </p>
-                  <Button
-                    variant="ghost"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(profile.receivingCode);
-                        setCopied(true);
-                      } catch {
-                        setError("Could not copy. Select the receiving code below.");
-                      }
-                    }}
-                  >
-                    {copied ? <Check size={15} /> : <Copy size={15} />}{" "}
-                    {copied ? "Copied" : "Copy receiving code"}
-                  </Button>
-                  <textarea
-                    readOnly
-                    aria-label="Your ABI receiving code"
-                    value={profile.receivingCode}
-                    rows={3}
-                  />
                 </details>
               )}
             </>

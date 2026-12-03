@@ -188,12 +188,6 @@ export function WorkspaceFunds({
     <section
       className={`minimal-page abi-card-detail ${embedded ? "abi-card-detail-embedded" : ""}`}
     >
-      {embedded && (
-        <header className="abi-card-embedded-heading">
-          <h2>{w.name}</h2>
-          <span>{w.balance.availableUsdc} USDC</span>
-        </header>
-      )}
       {balanceError && (
         <p role="status" className="minimal-note">
           {balanceError}
@@ -296,6 +290,7 @@ export function WorkspaceFunds({
             initialTab="keys"
             onTabChange={() => {}}
             cardOnly
+            compactKeys={embedded}
           />
         )}
         {tab === "settings" && (

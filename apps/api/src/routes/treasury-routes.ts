@@ -24,7 +24,9 @@ import {
   lookupSocialAccount,
   receivingCode,
   contacts,
-  saveContact,
+  requestContact,
+  respondContact,
+  contactRequests,
   removeContact,
   recentRecipients,
   prepareTransfer,
@@ -409,6 +411,7 @@ export function registerTreasuryRoutes(
           ...socialProfile(org.id),
           receivingCode: receivingCode(org.id),
           contacts: contacts(org.id),
+          requests: contactRequests(org.id),
           recentRecipients: recentRecipients(org.id),
           draft: transferDraft(org.id),
           pendingTransfers: store
@@ -459,16 +462,14 @@ export function registerTreasuryRoutes(
           res.json({ accounts: lookupSocialAccount(org.id, query) });
         } catch (e) {
           const limited = (e as Error).message === "LOOKUP_RATE_LIMIT";
-          res
-            .status(limited ? 429 : 400)
-            .json({
-              error: {
-                code: limited ? "RATE_LIMITED" : "INVALID_LOOKUP",
-                message: limited
-                  ? "Too many searches. Try again in a minute."
-                  : "Enter a complete email address or ABI account ID.",
-              },
-            });
+          res.status(limited ? 429 : 400).json({
+            error: {
+              code: limited ? "RATE_LIMITED" : "INVALID_LOOKUP",
+              message: limited
+                ? "Too many searches. Try again in a minute."
+                : "Enter a complete email address or ABI account ID.",
+            },
+          });
         }
       },
       { ownerOnly: true },
@@ -482,11 +483,27 @@ export function registerTreasuryRoutes(
           .object({ label: z.string().min(1).max(80), receivingCode: z.string().max(3000) })
           .parse(req.body);
         try {
-          res.json(saveContact(org.id, input.label, input.receivingCode));
+          res.json(requestContact(org.id, input.label, input.receivingCode));
         } catch (e) {
           res
             .status(400)
             .json({ error: { code: "INVALID_RECIPIENT", message: (e as Error).message } });
+        }
+      },
+      { ownerOnly: true },
+    ),
+  );
+  app.post(
+    "/v1/guardian/transfers/contact-requests/:id/respond",
+    guardianRoute(
+      (org, req, res) => {
+        const input = z.object({ accept: z.boolean() }).parse(req.body);
+        try {
+          res.json(respondContact(org.id, String(req.params.id), input.accept));
+        } catch (e) {
+          res
+            .status(400)
+            .json({ error: { code: "INVALID_CONTACT_REQUEST", message: (e as Error).message } });
         }
       },
       { ownerOnly: true },

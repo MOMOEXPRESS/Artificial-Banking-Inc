@@ -871,6 +871,12 @@ CREATE TABLE IF NOT EXISTS account_transfer_contacts (
   id TEXT PRIMARY KEY, org_id TEXT NOT NULL REFERENCES orgs(id), recipient_org_id TEXT NOT NULL,
   label TEXT NOT NULL, receiving_code TEXT NOT NULL, UNIQUE(org_id,recipient_org_id)
 );
+CREATE TABLE IF NOT EXISTS account_contact_requests (
+  id TEXT PRIMARY KEY, source_org_id TEXT NOT NULL REFERENCES orgs(id), target_org_id TEXT NOT NULL REFERENCES orgs(id),
+  status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  UNIQUE(source_org_id,target_org_id)
+);
+CREATE INDEX IF NOT EXISTS idx_contact_requests_target ON account_contact_requests(target_org_id,status);
 CREATE TABLE IF NOT EXISTS account_transfer_recent (
   org_id TEXT NOT NULL REFERENCES orgs(id), address TEXT NOT NULL, label TEXT NOT NULL, receiving_code TEXT, used_at TEXT NOT NULL,
   PRIMARY KEY(org_id,address)

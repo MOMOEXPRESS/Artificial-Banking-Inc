@@ -351,6 +351,18 @@ model AbiWorkspaces {
   @@map("abi_workspaces")
 }
 
+model AccountContactRequests {
+  id String @id
+  sourceOrgId String @map("source_org_id") // -> orgs.id
+  targetOrgId String @map("target_org_id") // -> orgs.id
+  status String @default("pending")
+  createdAt String @map("created_at")
+  updatedAt String @map("updated_at")
+  @@index([targetOrgId, status])
+  @@unique([sourceOrgId, targetOrgId])
+  @@map("account_contact_requests")
+}
+
 model AccountProfiles {
   userId String @id @map("user_id") // -> users.id
   avatarDataUrl String? @map("avatar_data_url")

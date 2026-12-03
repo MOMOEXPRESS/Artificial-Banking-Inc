@@ -19,6 +19,7 @@ export function CryptoDeposit({
   error,
   onAssetChange,
   onRefresh,
+  compact = false,
 }: {
   data: Pick<
     ManagedWallet,
@@ -31,6 +32,7 @@ export function CryptoDeposit({
     | "assets"
     | "explorerAddress"
   >;
+  compact?: boolean;
   busy: boolean;
   error: string;
   onAssetChange: (id: string) => void;
@@ -54,7 +56,7 @@ export function CryptoDeposit({
     </Button>
   );
   return (
-    <div className="abi-deposit-flow">
+    <div className={`abi-deposit-flow ${compact ? "abi-deposit-flow--compact" : ""}`}>
       <div className="abi-deposit-choices">
         <label>
           Asset
@@ -114,13 +116,13 @@ export function CryptoDeposit({
             <div className="abi-deposit-qr">
               <QRCodeSVG
                 value={data.address!}
-                size={184}
+                size={compact ? 128 : 184}
                 level="M"
                 marginSize={4}
                 title={`${data.asset.symbol} deposit address on ${data.asset.network}`}
               />
               <div className="abi-qr-actions">
-                {data.explorerAddress && (
+                {!compact && data.explorerAddress && (
                   <a
                     className="abi-qr-explorer"
                     href={data.explorerAddress}
