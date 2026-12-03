@@ -1,6 +1,6 @@
 "use client";
 import { CreditCard, Plus } from "lucide-react";
-import { useCallback, useEffect, useState, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useState, useRef, useId, type ReactNode } from "react";
 import type { AgentKey, OrgView, View } from "./console-types";
 import { marketplaceJson } from "./marketplace-catalog";
 import { Icon } from "./ui";
@@ -34,6 +34,7 @@ export function MinimalOverview({
   gFetch,
   onWorkspacesChanged,
 }: Props) {
+  const leatherId = useId().replace(/:/g, "");
   const [walletOpen, setWalletOpen] = useState(false);
   const [activeId, setActiveId] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -176,7 +177,44 @@ export function MinimalOverview({
                 <span className="abi-wallet-tucked abi-wallet-tucked-three" />
                 <span className="abi-wallet-front">
                   <svg viewBox="0 0 320 210" preserveAspectRatio="none">
-                    <path d="M0 24 Q0 0 24 0 H94 C126 0 126 36 160 36 C194 36 194 0 226 0 H296 Q320 0 320 24 V182 Q320 210 292 210 H28 Q0 210 0 182 Z" />
+                    <defs>
+                      <pattern
+                        id={`${leatherId}-grain`}
+                        patternUnits="userSpaceOnUse"
+                        width="320"
+                        height="320"
+                      >
+                        <image
+                          href="/materials/brown-leather.webp"
+                          width="320"
+                          height="320"
+                          preserveAspectRatio="xMidYMid slice"
+                        />
+                      </pattern>
+                      <linearGradient id={`${leatherId}-light`} x1="0" y1="0" x2="0.75" y2="1">
+                        <stop offset="0" stopColor="#f2c99a" stopOpacity="0.14" />
+                        <stop offset="0.45" stopColor="#b8763d" stopOpacity="0.03" />
+                        <stop offset="1" stopColor="#140904" stopOpacity="0.32" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      className="abi-wallet-leather-body"
+                      fill={`url(#${leatherId}-grain)`}
+                      d="M0 24 Q0 0 24 0 H94 C126 0 126 36 160 36 C194 36 194 0 226 0 H296 Q320 0 320 24 V182 Q320 210 292 210 H28 Q0 210 0 182 Z"
+                    />
+                    <path
+                      className="abi-wallet-leather-light"
+                      fill={`url(#${leatherId}-light)`}
+                      d="M0 24 Q0 0 24 0 H94 C126 0 126 36 160 36 C194 36 194 0 226 0 H296 Q320 0 320 24 V182 Q320 210 292 210 H28 Q0 210 0 182 Z"
+                    />
+                    <path
+                      className="abi-wallet-seam"
+                      d="M10 26 Q10 10 26 10 H94 C122 10 130 46 160 46 C190 46 198 10 226 10 H294 Q310 10 310 26 V182 Q310 200 292 200 H28 Q10 200 10 182 Z"
+                    />
+                    <path
+                      className="abi-wallet-stitch"
+                      d="M10 26 Q10 10 26 10 H94 C122 10 130 46 160 46 C190 46 198 10 226 10 H294 Q310 10 310 26 V182 Q310 200 292 200 H28 Q10 200 10 182 Z"
+                    />
                   </svg>
                   <span className="abi-wallet-monogram">ABI</span>
                 </span>

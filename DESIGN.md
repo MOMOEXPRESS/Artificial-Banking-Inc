@@ -176,3 +176,8 @@ Billing's compact Overview / Transactions / Workspace team strip now sizes to it
 Settings now follows the user's o11 screenshot layout: Account / Team tabs at the top, a compact account-section navigation row, then unboxed forms with clear section rules. This supersedes the earlier Settings sidebar. Retain ABI's real account, profile, security, compliance and approval capabilities and the current font family; do not invent notification preferences or editable user fields. Tab changes reset the section scroll after rendering.
 
 Crypto receiving follows the official Kraken / Crypto.com asset → network → address/QR pattern with ABI's current palette. See docs/deposit-ui-references.md for the inspected sources and exact verification limits. QR pixels are generated locally from the current verified address; loading and failed selection changes hide both QR and copy controls. Financial transfer behavior is unchanged.
+
+The Overview wallet pocket uses the user-requested brown leather material: locally
+bundled ambientCG Leather 028 grain (CC0), inset saddle stitching, dark finished
+edges and a warm stamped ABI mark. The pocket front slides down as one unit with
+its mark; tucked cards rise. Workspace cards keep their optical-glass material.
