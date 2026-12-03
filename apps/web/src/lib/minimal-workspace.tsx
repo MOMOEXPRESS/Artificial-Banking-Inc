@@ -175,6 +175,7 @@ export function MinimalOverview({
                 <span className="abi-wallet-tucked abi-wallet-tucked-one" />
                 <span className="abi-wallet-tucked abi-wallet-tucked-two" />
                 <span className="abi-wallet-tucked abi-wallet-tucked-three" />
+                <span className="abi-wallet-tucked abi-wallet-tucked-four" />
                 <span className="abi-wallet-front">
                   <svg viewBox="0 0 320 210" preserveAspectRatio="none">
                     <defs>

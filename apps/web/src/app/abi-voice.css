@@ -636,17 +636,22 @@
     transform 650ms cubic-bezier(0.16, 1, 0.3, 1),
     opacity 220ms;
 }
+/* Back to front: blue, yellow, green, red. Red sits nearest the add control. */
 .abi-wallet-tucked-one {
-  top: 24px;
-  background: #a8c9ea;
+  top: 20px;
+  background: linear-gradient(155deg, #6798c7, #4777a9);
 }
 .abi-wallet-tucked-two {
-  top: 43px;
-  background: #d4dfeb;
+  top: 36px;
+  background: linear-gradient(155deg, #ecc96b, #d6ac43);
 }
 .abi-wallet-tucked-three {
-  top: 62px;
-  background: #b7c3cf;
+  top: 52px;
+  background: linear-gradient(155deg, #609c7c, #3e795d);
+}
+.abi-wallet-tucked-four {
+  top: 68px;
+  background: linear-gradient(155deg, #d2675d, #b44139);
 }
 .abi-wallet-front {
   position: absolute;
