@@ -71,6 +71,18 @@ export function MinimalOverview({
   onWorkspacesChanged,
 }: Props) {
   const leatherId = useId().replace(/:/g, "");
+  const walletObject = useRef<HTMLSpanElement>(null);
+  const [frontWidth, setFrontWidth] = useState(560);
+  useEffect(() => {
+    const node = walletObject.current;
+    if (!node) return;
+    // Keep an identical physical scale for grain, stitches and corner radii as the sides grow.
+    const resize = () => setFrontWidth((node.getBoundingClientRect().width * 210) / 197);
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const [walletOpen, setWalletOpen] = useState(false);
   const [activeId, setActiveId] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -206,7 +218,7 @@ export function MinimalOverview({
               aria-expanded={walletOpen}
               onClick={() => setWalletOpen(!walletOpen)}
             >
-              <span className="abi-wallet-object" aria-hidden="true">
+              <span className="abi-wallet-object" ref={walletObject} aria-hidden="true">
                 <span className="abi-wallet-back" />
                 <span className="abi-wallet-tucked abi-wallet-tucked-one" />
                 <span className="abi-wallet-tucked abi-wallet-tucked-two" />
@@ -214,7 +226,7 @@ export function MinimalOverview({
                 <span className="abi-wallet-tucked abi-wallet-tucked-four" />
                 <span className="abi-wallet-front">
                   <LeatherWalletFront
-                    width={360}
+                    width={frontWidth}
                     id={`${leatherId}-wide`}
                     className="abi-wallet-shape-wide"
                   />
