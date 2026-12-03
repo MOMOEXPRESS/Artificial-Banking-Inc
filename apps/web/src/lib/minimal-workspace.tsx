@@ -25,6 +25,42 @@ const usd = (cents: number) =>
 function usdc(value?: string) {
   return value ?? "0.00";
 }
+function LeatherWalletFront({
+  width,
+  id,
+  className,
+}: {
+  width: number;
+  id: string;
+  className: string;
+}) {
+  const center = width / 2;
+  const body = `M0 24 Q0 0 24 0 H${center - 66} C${center - 34} 0 ${center - 34} 36 ${center} 36 C${center + 34} 36 ${center + 34} 0 ${center + 66} 0 H${width - 24} Q${width} 0 ${width} 24 V182 Q${width} 210 ${width - 28} 210 H28 Q0 210 0 182 Z`;
+  const seam = `M10 26 Q10 10 26 10 H${center - 66} C${center - 38} 10 ${center - 30} 46 ${center} 46 C${center + 30} 46 ${center + 38} 10 ${center + 66} 10 H${width - 26} Q${width - 10} 10 ${width - 10} 26 V182 Q${width - 10} 200 ${width - 28} 200 H28 Q10 200 10 182 Z`;
+  return (
+    <svg className={className} viewBox={`0 0 ${width} 210`} preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <pattern id={`${id}-grain`} patternUnits="userSpaceOnUse" width="320" height="320">
+          <image
+            href="/materials/brown-leather.webp"
+            width="320"
+            height="320"
+            preserveAspectRatio="xMidYMid slice"
+          />
+        </pattern>
+        <linearGradient id={`${id}-light`} x1="0" y1="0" x2="0.75" y2="1">
+          <stop offset="0" stopColor="#f2c99a" stopOpacity="0.14" />
+          <stop offset="0.45" stopColor="#b8763d" stopOpacity="0.03" />
+          <stop offset="1" stopColor="#140904" stopOpacity="0.32" />
+        </linearGradient>
+      </defs>
+      <path className="abi-wallet-leather-body" fill={`url(#${id}-grain)`} d={body} />
+      <path className="abi-wallet-leather-light" fill={`url(#${id}-light)`} d={body} />
+      <path className="abi-wallet-seam" d={seam} />
+      <path className="abi-wallet-stitch" d={seam} />
+    </svg>
+  );
+}
 export function MinimalOverview({
   onNavigate,
   workspaces = [],
@@ -177,46 +213,16 @@ export function MinimalOverview({
                 <span className="abi-wallet-tucked abi-wallet-tucked-three" />
                 <span className="abi-wallet-tucked abi-wallet-tucked-four" />
                 <span className="abi-wallet-front">
-                  <svg viewBox="0 0 320 210" preserveAspectRatio="none">
-                    <defs>
-                      <pattern
-                        id={`${leatherId}-grain`}
-                        patternUnits="userSpaceOnUse"
-                        width="320"
-                        height="320"
-                      >
-                        <image
-                          href="/materials/brown-leather.webp"
-                          width="320"
-                          height="320"
-                          preserveAspectRatio="xMidYMid slice"
-                        />
-                      </pattern>
-                      <linearGradient id={`${leatherId}-light`} x1="0" y1="0" x2="0.75" y2="1">
-                        <stop offset="0" stopColor="#f2c99a" stopOpacity="0.14" />
-                        <stop offset="0.45" stopColor="#b8763d" stopOpacity="0.03" />
-                        <stop offset="1" stopColor="#140904" stopOpacity="0.32" />
-                      </linearGradient>
-                    </defs>
-                    <path
-                      className="abi-wallet-leather-body"
-                      fill={`url(#${leatherId}-grain)`}
-                      d="M0 24 Q0 0 24 0 H94 C126 0 126 36 160 36 C194 36 194 0 226 0 H296 Q320 0 320 24 V182 Q320 210 292 210 H28 Q0 210 0 182 Z"
-                    />
-                    <path
-                      className="abi-wallet-leather-light"
-                      fill={`url(#${leatherId}-light)`}
-                      d="M0 24 Q0 0 24 0 H94 C126 0 126 36 160 36 C194 36 194 0 226 0 H296 Q320 0 320 24 V182 Q320 210 292 210 H28 Q0 210 0 182 Z"
-                    />
-                    <path
-                      className="abi-wallet-seam"
-                      d="M10 26 Q10 10 26 10 H94 C122 10 130 46 160 46 C190 46 198 10 226 10 H294 Q310 10 310 26 V182 Q310 200 292 200 H28 Q10 200 10 182 Z"
-                    />
-                    <path
-                      className="abi-wallet-stitch"
-                      d="M10 26 Q10 10 26 10 H94 C122 10 130 46 160 46 C190 46 198 10 226 10 H294 Q310 10 310 26 V182 Q310 200 292 200 H28 Q10 200 10 182 Z"
-                    />
-                  </svg>
+                  <LeatherWalletFront
+                    width={360}
+                    id={`${leatherId}-wide`}
+                    className="abi-wallet-shape-wide"
+                  />
+                  <LeatherWalletFront
+                    width={320}
+                    id={`${leatherId}-compact`}
+                    className="abi-wallet-shape-compact"
+                  />
                   <span className="abi-wallet-monogram">ABI</span>
                 </span>
               </span>

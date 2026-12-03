@@ -605,7 +605,7 @@
 .abi-wallet-object {
   position: relative;
   display: block;
-  width: min(300px, 85%);
+  width: min(340px, 85%);
   height: 250px;
   isolation: isolate;
 }
@@ -657,7 +657,7 @@
   position: absolute;
   z-index: 2;
   display: block;
-  aspect-ratio: 320 / 210;
+  aspect-ratio: 360 / 210;
   inset: 85px 0 auto;
   width: 100%;
   height: auto;
@@ -1490,5 +1490,24 @@
 @media (prefers-reduced-motion: reduce) {
   .abi-wallet-gallery .abi-wallet-track {
     scroll-behavior: auto;
+  }
+}
+
+/* Extend the body, while keeping corners, notch, stitching and grain at their natural scale. */
+.abi-wallet-front > .abi-wallet-shape-compact {
+  display: none;
+}
+@media (max-width: 800px) {
+  .reference-vault .abi-wallet-object {
+    width: min(300px, 85%);
+  }
+  .reference-vault .abi-wallet-front {
+    aspect-ratio: 320 / 210;
+  }
+  .abi-wallet-front > .abi-wallet-shape-wide {
+    display: none;
+  }
+  .abi-wallet-front > .abi-wallet-shape-compact {
+    display: block;
   }
 }
