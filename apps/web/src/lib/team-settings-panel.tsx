@@ -169,7 +169,9 @@ export function TeamSettingsPanel({
               <strong>{m.name}</strong>
               <p>{m.email}</p>
             </div>
-            {manager && (actorRole === "owner" || ["admin", "member"].includes(m.role)) ? (
+            {manager &&
+            m.role !== "owner" &&
+            (actorRole === "owner" || ["admin", "member"].includes(m.role)) ? (
               <AllocationSelect
                 label={`Role for ${m.name}`}
                 value={m.role}
@@ -207,7 +209,12 @@ export function TeamSettingsPanel({
                 ]}
               />
             ) : (
-              <span className="team-role-label">{m.role}</span>
+              <span
+                className="team-role-label"
+                aria-label={`${m.role === "owner" ? "Owner (read-only)" : m.role} for ${m.name}`}
+              >
+                {m.role === "owner" ? "Owner" : m.role}
+              </span>
             )}
             {manager &&
               m.role !== "owner" &&

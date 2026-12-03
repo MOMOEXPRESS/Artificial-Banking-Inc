@@ -2,9 +2,9 @@
 
 ## Scope and authority
 
-Ordinary refinement of the existing ABI visual world. Preserve self-hosted Inter, restrained blue actions, warm silver and charcoal glass, the actual ABI wordmark and existing agent-logo and companion-pet assets. The warm-silver refinement already recorded in `DESIGN.md` supplies the material authority. No replacement identity or approved durable design-system change is established by this task.
+Ordinary refinement of the existing ABI visual world. Preserve self-hosted Inter, restrained blue actions, warm silver and charcoal glass, the actual ABI wordmark and existing agent-logo and companion-pet assets. The user-directed charcoal refinement recorded in `DESIGN.md` now supplies the authenticated app material authority. Annotation 2 (compact workspace command menu) supplies density, neutral selection and separator patterns. Preserve product identity; use dark neutral backgrounds and charcoal glass surfaces, with opaque financial dialogs.
 
-`PRODUCT.md`, `DESIGN.md` and `.impeccable/design.json` were inspected. The incumbent design files are preserved byte for byte; this brief records task-local composition, behavior and evidence. It does not replace their token authority.
+`PRODUCT.md`, `DESIGN.md` and `.impeccable/design.json` were inspected. The current token authority is the Charcoal console section in `DESIGN.md` and `src/app/console-charcoal.css`. Historical warm-silver evidence below is superseded for authenticated app colours.
 
 ## Implemented surface choices
 

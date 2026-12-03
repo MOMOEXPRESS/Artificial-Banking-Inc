@@ -110,6 +110,7 @@ export function SendUsdc({
       return;
     }
     setReview(null);
+    setProfile(null);
     setBusy(true);
     try {
       const data = await load();
@@ -124,8 +125,8 @@ export function SendUsdc({
           );
         }
       }
-    } catch (e) {
-      setError((e as Error).message);
+    } catch {
+      setError("Couldn’t load transfer details. Try again.");
     } finally {
       setBusy(false);
     }
@@ -269,7 +270,9 @@ export function SendUsdc({
     }
   }
   return (
-    <section className={`abi-send-entry ${compact ? "abi-send-entry--compact" : ""}`}>
+    <section
+      className={`abi-send-entry ${compact ? "abi-send-entry--compact" : ""} ${hideTrigger ? "abi-send-entry--headless" : ""}`}
+    >
       {!hideTrigger && (
         <>
           <div>
@@ -301,6 +304,11 @@ export function SendUsdc({
           {error && (
             <p role="alert" className="abi-send-feedback">
               {error}
+              {!review && !approval && !profile && (
+                <Button variant="ghost" disabled={busy} onClick={() => void launch(true)}>
+                  Try again
+                </Button>
+              )}
             </p>
           )}
           {notice && (
@@ -492,7 +500,7 @@ export function SendUsdc({
               </label>
               <p className="abi-send-network">USDC · Base Sepolia · Test network</p>
               <Button
-                disabled={busy || !recipient.trim() || !amount.trim()}
+                disabled={busy || !profile || !recipient.trim() || !amount.trim()}
                 onClick={() => void prepare()}
               >
                 {busy ? "Checking…" : "Review transfer"}
