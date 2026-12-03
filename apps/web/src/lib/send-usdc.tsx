@@ -291,9 +291,13 @@ export function SendUsdc({
           if (!busy) setOpen(next);
         }}
       >
-        <DialogContent className="abi-send-dialog">
+        <DialogContent className="abi-send-dialog abi-finance-dialog">
           <DialogTitle>{review ? "Review transfer" : "Send USDC"}</DialogTitle>
-          <DialogDescription>Base Sepolia · Test USDC · From account treasury</DialogDescription>
+          <DialogDescription>
+            {mode === "friend"
+              ? "Send to your ABI contact."
+              : "Send from your account treasury to an external wallet."}
+          </DialogDescription>
           {error && (
             <p role="alert" className="abi-send-feedback">
               {error}
@@ -465,7 +469,7 @@ export function SendUsdc({
                 </div>
               ) : (
                 <label>
-                  Base Sepolia receiving address
+                  Recipient address
                   <input
                     value={recipient}
                     onChange={(e) => setRecipient(e.target.value)}
@@ -476,7 +480,7 @@ export function SendUsdc({
                 </label>
               )}
               <label>
-                Amount · test USDC
+                Amount (USDC)
                 <input
                   inputMode="decimal"
                   value={amount}
@@ -486,6 +490,7 @@ export function SendUsdc({
                   disabled={busy}
                 />
               </label>
+              <p className="abi-send-network">USDC · Base Sepolia · Test network</p>
               <Button
                 disabled={busy || !recipient.trim() || !amount.trim()}
                 onClick={() => void prepare()}

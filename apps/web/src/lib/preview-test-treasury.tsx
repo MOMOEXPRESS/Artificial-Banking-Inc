@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ArrowDownToLine, ArrowRight, ArrowRightLeft, Check, Wallet } from "lucide-react";
 import "./treasury-funding.css";
@@ -69,7 +70,7 @@ export function PreviewTestTreasury({
   onChanged: () => Promise<void>;
   onRefresh: () => Promise<void>;
 }) {
-  const [depositOpen, setDepositOpen] = useState(true);
+  const [depositOpen, setDepositOpen] = useState(false);
   const [review, setReview] = useState(false),
     [source, setSource] = useState(workspaces.find((w) => w.isDefault)?.id ?? ""),
     [target, setTarget] = useState(""),
@@ -183,7 +184,6 @@ export function PreviewTestTreasury({
           </span>
           <div>
             <h2>Account treasury</h2>
-            <p>Base Sepolia · Test USDC</p>
           </div>
         </div>
         <div className="abi-treasury-balance">
@@ -194,24 +194,15 @@ export function PreviewTestTreasury({
           </strong>
         </div>
         <div className="abi-treasury-actions">
-          <Button
-            variant="ghost"
-            aria-expanded={depositOpen}
-            onClick={() => setDepositOpen(!depositOpen)}
-          >
+          <Button variant="ghost" aria-haspopup="dialog" onClick={() => setDepositOpen(true)}>
             Top up
           </Button>
           <SendUsdc compact allowedMode="external" gFetch={gFetch} onChanged={onChanged} />
         </div>
-        {depositOpen && (
-          <section className="abi-funding-receive" aria-labelledby="treasury-deposit-title">
-            <header className="abi-funding-heading">
-              <ArrowDownToLine size={20} />
-              <div>
-                <h3 id="treasury-deposit-title">Top up with crypto</h3>
-                <p>Send test USDC directly to your account.</p>
-              </div>
-            </header>
+        <Dialog open={depositOpen} onOpenChange={setDepositOpen}>
+          <DialogContent className="abi-finance-dialog abi-deposit-dialog">
+            <DialogTitle>Top up</DialogTitle>
+            <DialogDescription>Receive crypto into your account treasury.</DialogDescription>
             <CryptoDeposit
               compact
               data={view}
@@ -220,16 +211,17 @@ export function PreviewTestTreasury({
               onAssetChange={() => {}}
               onRefresh={() => void sync()}
             />
+            {depositError && <p role="alert">{depositError}</p>}
             <a
               className="abi-funding-faucet"
               href="https://faucet.circle.com/"
               target="_blank"
               rel="noreferrer"
             >
-              Get Base Sepolia test USDC <ArrowRight size={15} />
+              Get test USDC <ArrowRight size={14} />
             </a>
-          </section>
-        )}
+          </DialogContent>
+        </Dialog>
         <dl className="abi-treasury-breakdown">
           <div>
             <dt>On-chain treasury</dt>

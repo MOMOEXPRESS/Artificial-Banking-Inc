@@ -1,11 +1,19 @@
 "use client";
-import { CreditCard, Plus } from "lucide-react";
+import { ArrowLeft, Check, CreditCard, Plus } from "lucide-react";
 import { useCallback, useEffect, useState, useRef, useId, type ReactNode } from "react";
 import type { AgentKey, OrgView, View } from "./console-types";
 import { marketplaceJson } from "./marketplace-catalog";
 import { Icon } from "./ui";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Command,
+  CommandInput,
+  CommandList,
+  CommandEmpty,
+  CommandItem,
+  CommandGroup,
+} from "@/components/ui/command";
 import { LiquidWalletCard } from "./liquid-wallet-card";
 import { AgentLogoCluster } from "./agent-logo-cluster";
 type Fetcher = (path: string, init?: RequestInit) => Promise<Response>;
@@ -85,7 +93,7 @@ export function MinimalOverview({
   const detailsPanel = useRef<HTMLElement>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
-  const [workspaceQuery, setWorkspaceQuery] = useState("");
+  const [createMode, setCreateMode] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
   const createKey = useRef("");
@@ -248,6 +256,8 @@ export function MinimalOverview({
                       >
                         <LiquidWalletCard
                           minimal
+                          tint={(["red", "green", "yellow", "blue"] as const)[index % 4]}
+                          interactiveTilt
                           name={item.name}
                           network={
                             testnetPreview
@@ -296,7 +306,7 @@ export function MinimalOverview({
                     if (v) {
                       createKey.current = crypto.randomUUID();
                       setCreateError("");
-                      setWorkspaceQuery("");
+                      setCreateMode(false);
                     }
                   }
                 }}
@@ -312,61 +322,82 @@ export function MinimalOverview({
                   side="bottom"
                   sideOffset={10}
                 >
-                  <h3>Workspaces</h3>
-                  <input
-                    aria-label="Find workspace"
-                    placeholder="Find a workspace"
-                    value={workspaceQuery}
-                    onChange={(e) => setWorkspaceQuery(e.target.value)}
-                  />
-                  <div className="abi-workspace-picker-list">
-                    {workspaces
-                      .filter((w) => w.name.toLowerCase().includes(workspaceQuery.toLowerCase()))
-                      .map((w) => (
-                        <button
-                          key={w.id}
-                          type="button"
-                          aria-pressed={w.id === activeWorkspaceId}
-                          onClick={() => {
-                            selectedCard.current = w.id;
-                            setActiveId(w.id);
-                            onChooseWorkspace?.(w.id);
-                            cardTrack.current?.scrollTo({
-                              left:
-                                workspaces.findIndex((x) => x.id === w.id) *
-                                (cardTrack.current?.clientWidth ?? 0),
-                              behavior: "smooth",
-                            });
-                            setCreateOpen(false);
-                          }}
-                        >
-                          {w.name}
-                          <span>{w.id === activeWorkspaceId ? "Selected" : "Open"}</span>
-                        </button>
-                      ))}
-                  </div>
-                  <form
-                    className="abi-workspace-create-form"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void createWorkspace();
-                    }}
-                  >
-                    <label>
-                      New workspace
-                      <input
-                        maxLength={80}
-                        required
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Workspace name"
-                      />
-                    </label>
-                    {createError && <p role="alert">{createError}</p>}
-                    <button disabled={creating || !name.trim()} type="submit">
-                      {creating ? "Creating…" : "Create workspace"}
-                    </button>
-                  </form>
+                  {!createMode ? (
+                    <Command label="Workspaces">
+                      <CommandInput placeholder="Find a workspace…" aria-label="Find workspace" />
+                      <CommandList>
+                        <CommandEmpty>No workspaces found.</CommandEmpty>
+                        <CommandGroup heading="Workspaces">
+                          {workspaces.map((w) => (
+                            <CommandItem
+                              key={w.id}
+                              value={w.id}
+                              keywords={[w.name]}
+                              onSelect={() => {
+                                selectedCard.current = w.id;
+                                setActiveId(w.id);
+                                onChooseWorkspace?.(w.id);
+                                cardTrack.current?.scrollTo({
+                                  left:
+                                    workspaces.findIndex((x) => x.id === w.id) *
+                                    (cardTrack.current?.clientWidth ?? 0),
+                                  behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                                    ? "auto"
+                                    : "smooth",
+                                });
+                                setCreateOpen(false);
+                              }}
+                            >
+                              <CreditCard size={16} aria-hidden="true" />
+                              <span>{w.name}</span>
+                              {w.id === activeWorkspaceId && (
+                                <Check size={16} aria-label="Current workspace" />
+                              )}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                        <CommandGroup className="abi-workspace-picker-footer">
+                          <CommandItem
+                            value="Create workspace"
+                            onSelect={() => setCreateMode(true)}
+                          >
+                            <Plus size={16} aria-hidden="true" /> Create workspace…
+                          </CommandItem>
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  ) : (
+                    <form
+                      className="abi-workspace-create-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void createWorkspace();
+                      }}
+                    >
+                      <button
+                        className="abi-workspace-picker-back"
+                        type="button"
+                        onClick={() => setCreateMode(false)}
+                      >
+                        <ArrowLeft size={14} /> Workspaces
+                      </button>
+                      <label>
+                        Workspace name
+                        <input
+                          autoFocus
+                          maxLength={80}
+                          required
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder="Workspace name"
+                        />
+                      </label>
+                      {createError && <p role="alert">{createError}</p>}
+                      <button disabled={creating || !name.trim()} type="submit">
+                        {creating ? "Creating…" : "Create workspace"}
+                      </button>
+                    </form>
+                  )}
                 </PopoverContent>
               </Popover>
             )}

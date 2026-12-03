@@ -1677,3 +1677,368 @@
     margin-top: 0;
   }
 }
+
+/* Familiar command-menu and payment-dialog patterns; neutral controls escape global button styles. */
+body:has(.studio-console) .abi-workspace-picker {
+  z-index: 120;
+  max-height: min(360px, var(--radix-popover-content-available-height));
+  overflow-y: auto;
+  width: min(280px, calc(100vw - 24px));
+  padding: 0;
+  border: 1px solid #dededb;
+  border-radius: 10px;
+  background: #fff !important;
+  backdrop-filter: none;
+  color: #292b2d;
+  overflow-x: hidden;
+}
+.abi-workspace-picker [cmdk-root] {
+  background: transparent;
+  border-radius: 0;
+}
+.abi-workspace-picker [cmdk-input-wrapper] {
+  min-height: 42px;
+  padding: 0 12px;
+}
+body:has(.studio-console) .abi-workspace-picker [cmdk-input] {
+  width: 100%;
+  height: 42px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  font-size: 13px;
+  outline: none;
+}
+.abi-workspace-picker [cmdk-list] {
+  max-height: 260px;
+}
+.abi-workspace-picker [cmdk-item] {
+  min-height: 36px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.abi-workspace-picker [cmdk-item][data-selected="true"] {
+  background: #f0f0ee;
+}
+.abi-workspace-picker [cmdk-item] > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.abi-workspace-picker [cmdk-item] > svg {
+  flex-shrink: 0;
+  color: #62645f;
+}
+.abi-workspace-picker [cmdk-item] > svg:last-child:not(:first-child) {
+  margin-left: auto;
+  color: #262626;
+}
+.abi-workspace-picker .abi-workspace-picker-footer {
+  border-top: 1px solid #e8e8e5;
+  margin-top: 4px;
+  padding-top: 5px;
+}
+.abi-workspace-picker .abi-workspace-create-form {
+  border: 0;
+  padding: 12px;
+  gap: 12px;
+}
+body:has(.studio-console) .abi-workspace-picker button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #246bc4;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+}
+body:has(.studio-console) .abi-workspace-picker .abi-workspace-picker-back {
+  justify-content: flex-start;
+  padding: 0;
+  min-height: 24px;
+  background: transparent;
+  color: #525252;
+}
+body:has(.studio-console) .abi-workspace-picker input:not([cmdk-input]) {
+  width: 100%;
+  border: 1px solid #d6d6d3;
+  background: #fff;
+  font: inherit;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.abi-workspace-picker button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.abi-workspace-picker :is(button, input:not([cmdk-input])):focus-visible {
+  outline: 2px solid #2878c9;
+  outline-offset: 2px;
+}
+
+/* Vertical breathing room belongs to the scroll track, so card light and tilt are never cut at the rim. */
+.abi-wallet-gallery .abi-wallet-reveal .abi-wallet-cards {
+  overflow: visible;
+}
+.abi-wallet-gallery .abi-wallet-track {
+  margin-top: -18px;
+  padding-block: 18px 34px;
+  margin-bottom: -24px;
+}
+.abi-wallet-gallery .abi-wallet-track > .abi-wallet-choice {
+  padding-inline: 16px;
+  perspective: 1000px;
+}
+.studio-console .liquid-wallet-card[data-tint] {
+  background: rgb(var(--card-tint) / 9%) !important;
+}
+.liquid-wallet-card[data-tint="red"] {
+  --card-tint: 195 66 66;
+}
+.liquid-wallet-card[data-tint="green"] {
+  --card-tint: 47 143 96;
+}
+.liquid-wallet-card[data-tint="yellow"] {
+  --card-tint: 210 166 48;
+}
+.liquid-wallet-card[data-tint="blue"] {
+  --card-tint: 57 125 195;
+}
+.liquid-wallet-card[data-tint] .liquid-card-material {
+  background: linear-gradient(
+    130deg,
+    rgb(255 255 255 / 28%),
+    transparent 58%,
+    rgb(var(--card-tint) / 9%)
+  );
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .studio-console button.liquid-wallet-card[data-tilt="true"] {
+    transform: perspective(1000px) rotateX(var(--card-rotate-x, 0deg))
+      rotateY(var(--card-rotate-y, 0deg));
+    transition:
+      transform 160ms ease-out,
+      box-shadow 220ms ease-out;
+    will-change: transform;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .studio-console .liquid-wallet-card[data-tint] {
+    background: #f6f7f6 !important;
+  }
+}
+
+/* Shared, opaque transfer form for external wallets and ABI contacts. */
+body:has(.studio-console) .abi-finance-dialog {
+  z-index: 110;
+  display: grid;
+  gap: 20px;
+  width: min(440px, calc(100vw - 32px));
+  max-width: 440px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  top: 50%;
+  translate: 0 -50%;
+  padding: 24px;
+  border: 1px solid #dededb;
+  border-radius: 12px;
+  background: #fff;
+  color: #292b2d;
+  backdrop-filter: none;
+  box-shadow: 0 20px 60px -16px #20252b44;
+}
+.abi-finance-dialog > h2 {
+  font-size: 18px;
+  line-height: 1.4;
+  padding-right: 28px;
+  margin: 0;
+}
+.abi-finance-dialog > p {
+  margin: -10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #555854;
+}
+body:has(.studio-console) .abi-finance-dialog > button:last-child {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 5px;
+  color: #525252;
+  opacity: 1;
+}
+body:has(.studio-console) .abi-finance-dialog > button:last-child:hover {
+  background: #f1f1ef;
+}
+.abi-finance-dialog label {
+  font-size: 13px;
+  gap: 7px;
+}
+body:has(.studio-console) .abi-finance-dialog :is(input, textarea, [role="combobox"]) {
+  min-height: 42px;
+  border: 1px solid #d8dad7;
+  border-radius: 6px;
+  background: #fff;
+  color: #292b2d;
+  box-shadow: none;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.abi-finance-dialog :is(input, textarea)::placeholder {
+  color: #73756f;
+}
+.abi-finance-dialog :is(button, input, [role="combobox"]):focus-visible {
+  outline: 2px solid #2878c9;
+  outline-offset: 2px;
+}
+.abi-finance-dialog .abi-send-network {
+  font-size: 12px;
+  margin: -8px 0 0;
+}
+.abi-finance-dialog .abi-send-review {
+  gap: 0;
+  margin: 0;
+}
+.abi-finance-dialog .abi-send-review > div {
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #ececea;
+}
+.abi-finance-dialog .abi-send-review dd {
+  font-size: 13px;
+}
+.abi-finance-dialog .minimal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.abi-finance-dialog .abi-send-friend-recipient {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e8e8e5;
+}
+.abi-finance-dialog .abi-send-friend-recipient > span {
+  color: #555854;
+  font-size: 13px;
+}
+.abi-deposit-dialog .abi-deposit-flow {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.abi-deposit-dialog .abi-deposit-choices {
+  gap: 12px;
+}
+.abi-deposit-dialog .abi-deposit-destination {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 0;
+  border: 0;
+}
+.abi-deposit-dialog .abi-deposit-qr {
+  align-self: center;
+  padding: 0;
+  background: #fff;
+}
+.abi-deposit-dialog .abi-qr-actions {
+  display: none;
+}
+.abi-deposit-dialog .abi-deposit-address {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.abi-deposit-dialog .abi-deposit-address > span {
+  font-size: 12px;
+  color: #555854;
+}
+.abi-deposit-dialog .abi-deposit-address code {
+  padding: 10px 12px;
+  border: 1px solid #e1e2de;
+  border-radius: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  background: #f7f7f5;
+}
+.abi-deposit-dialog .abi-deposit-address p {
+  display: none;
+}
+.abi-deposit-dialog .abi-deposit-network-note {
+  margin: 14px 0 18px;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: #f5f5f3;
+}
+.abi-deposit-dialog .abi-funding-faucet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #246bc4;
+}
+
+.abi-finance-dialog[data-state="open"] {
+  animation-name: abi-send-dialog-in;
+}
+.abi-finance-dialog[data-state="closed"] {
+  animation-name: abi-send-dialog-out;
+}
+.abi-deposit-dialog .abi-deposit-choices [role="combobox"] {
+  font-weight: 400;
+  text-align: left;
+}
+.abi-deposit-dialog .abi-deposit-choices [role="combobox"] > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.abi-deposit-dialog .abi-deposit-flow {
+  min-width: 0;
+  margin-top: 0;
+}
+.abi-deposit-dialog .abi-deposit-choices {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.abi-deposit-dialog .abi-deposit-choices label {
+  min-width: 0;
+}
+.abi-deposit-dialog .abi-deposit-qr {
+  width: 128px;
+  height: 128px;
+}
+.abi-deposit-dialog .abi-deposit-address {
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .abi-deposit-dialog .abi-deposit-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

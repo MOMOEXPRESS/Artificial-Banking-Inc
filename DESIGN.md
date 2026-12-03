@@ -200,3 +200,7 @@ Account treasury includes compact asset/network receiving controls, verified QR 
 copy address, plus an external Send action. Card payment and allocation occupy the
 next row. Social has account lookup, contact requests, Accept/Decline and per-contact
 Send; receiving-code entry and mixed external transfer navigation are removed.
+
+## Familiar console controls — 3 December 2026
+
+User-directed rule for future UI work: reference real products and established component patterns before implementing controls; record sources and rationale. Compact neutral menus and conventional payment forms take precedence over bespoke UI styling. See docs/console-pattern-references.md. Workspace selection uses the existing Radix/cmdk search-and-checkmark pattern, with a separate compact create step. Treasury receiving opens only from Top up; external and contact Send share an opaque, compact form and existing review/confirmation behavior. Preserve relevant asset/network/testnet information at transaction entry and review. Overview cards alone gain explicitly requested faint red/green/yellow/blue tints and bounded pointer tilt, with reduced-motion and touch fallbacks.

@@ -158,7 +158,7 @@ export function WalletConnect({
     }
   }
   const base = typeof location === "undefined" ? "/abi-api" : `${location.origin}/abi-api`;
-  const command = `curl --fail-with-body '${base}/v1/agent/context' \\\n+  -H "Authorization: Bearer $ABI_API_KEY" \\\n+  -H "x-abi-workspace: $ABI_WORKSPACE_ID"`;
+  const command = `curl --fail-with-body '${base}/v1/agent/context' \\\n  -H "Authorization: Bearer $ABI_API_KEY" \\\n  -H "x-abi-workspace: $ABI_WORKSPACE_ID"`;
   const prompt = `Connect to ABI using ${base}/mcp with Authorization: Bearer <owner-issued API key>. Store the key in your secret manager, never in a URL or chat. Use GET ${base}/v1/agent/wallets to discover the wallets granted to this key, then set x-abi-workspace to the chosen wallet ID. A multi-wallet key only accesses the wallets selected by its owner; do not infer access to other wallets. Verify with GET ${base}/v1/agent/context before using tools. Search the marketplace and inspect offers before requesting purchases. Payments require explicit permission, available funds, shared wallet limits and account approvals. Never raise limits or retry an uncertain payment without checking its result. Hosted MCP is testnet-only.`;
   return (
     <section className="minimal-page abi-connect-page">
@@ -211,7 +211,8 @@ export function WalletConnect({
               <div>
                 <h3>MCP</h3>
                 <p>
-                  Add ABI in your app’s MCP settings and provide your API key as a bearer token.
+                  Add ABI’s Streamable HTTP server in a compatible MCP client and provide your API
+                  key as a bearer token.
                 </p>
                 <div className="minimal-copy-row">
                   <code>{base}/mcp</code>
@@ -230,14 +231,14 @@ export function WalletConnect({
             <div className="abi-setup-row">
               <Terminal size={22} />
               <div>
-                <h3>CLI</h3>
+                <h3>API · Terminal</h3>
                 <p>
                   Set ABI_API_KEY and ABI_WORKSPACE_ID privately in your terminal, then verify the
-                  connection with this command.
+                  connection with this curl request. No separate ABI CLI installation is required.
                 </p>
                 <div className="abi-command">
                   <pre>{command}</pre>
-                  <button aria-label="Copy CLI command" onClick={() => void copy(command)}>
+                  <button aria-label="Copy API command" onClick={() => void copy(command)}>
                     <Copy size={16} />
                   </button>
                 </div>
