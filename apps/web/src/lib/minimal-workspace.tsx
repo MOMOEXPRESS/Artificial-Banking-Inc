@@ -19,6 +19,11 @@ type Props = {
   testnetPreview?: boolean;
   balanceError?: string;
   onWorkspacesChanged?: () => Promise<void>;
+  renderWorkspaceDetails?: (
+    workspace: import("./workspace-client").Workspace,
+    tab: string,
+    onTabChange: (tab: string) => void,
+  ) => ReactNode;
 };
 const usd = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
@@ -69,22 +74,14 @@ export function MinimalOverview({
   balanceError,
   gFetch,
   onWorkspacesChanged,
+  workspace,
+  renderWorkspaceDetails,
 }: Props) {
   const leatherId = useId().replace(/:/g, "");
-  const walletObject = useRef<HTMLSpanElement>(null);
-  const [frontWidth, setFrontWidth] = useState(560);
-  useEffect(() => {
-    const node = walletObject.current;
-    if (!node) return;
-    // Keep an identical physical scale for grain, stitches and corner radii as the sides grow.
-    const resize = () => setFrontWidth((node.getBoundingClientRect().width * 210) / 197);
-    resize();
-    const observer = new ResizeObserver(resize);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
   const [walletOpen, setWalletOpen] = useState(false);
   const [activeId, setActiveId] = useState("");
+  const [detailsTab, setDetailsTab] = useState("keys");
+  const detailsPanel = useRef<HTMLElement>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [creating, setCreating] = useState(false);
@@ -92,8 +89,15 @@ export function MinimalOverview({
   const createKey = useRef("");
   const activeIndex = Math.max(
     0,
-    workspaces.findIndex((w) => w.id === activeId),
+    workspaces.findIndex((w) => w.id === (activeId || workspace?.id)),
   );
+  const activeWorkspace = workspaces[activeIndex];
+  const activeWorkspaceId = activeWorkspace?.id;
+  useEffect(() => {
+    if (walletOpen && activeWorkspaceId && activeWorkspaceId !== workspace?.id) {
+      onChooseWorkspace?.(activeWorkspaceId);
+    }
+  }, [walletOpen, activeWorkspaceId, workspace?.id, onChooseWorkspace]);
   const cardTrack = useRef<HTMLDivElement>(null);
   const selectedCard = useRef("");
   useEffect(() => {
@@ -101,7 +105,7 @@ export function MinimalOverview({
     if (!track || !walletOpen) return;
     const index = Math.max(
       0,
-      workspaces.findIndex((w) => w.id === selectedCard.current),
+      workspaces.findIndex((w) => w.id === (selectedCard.current || workspace?.id)),
     );
     track.scrollTo({ left: index * track.clientWidth, behavior: "instant" });
     // Preserve the selected card when reopening or adding a workspace.
@@ -180,12 +184,12 @@ export function MinimalOverview({
                 </div>
                 <button
                   className={view === "connect" ? "agent-connect-action" : undefined}
-                  onClick={() =>
-                    onNavigate(
-                      view === "billing" ? "treasury" : (view as View),
-                      view === "billing" ? "settings" : undefined,
-                    )
-                  }
+                  onClick={() => {
+                    if (view === "billing") {
+                      setDetailsTab("settings");
+                      setWalletOpen(true);
+                    } else onNavigate(view as View);
+                  }}
                 >
                   {action}
                   {view === "connect" && <AgentLogoCluster />}
@@ -193,6 +197,91 @@ export function MinimalOverview({
               </li>
             ))}
           </ol>
+          <section
+            className="abi-wallet-home abi-wallet-gallery"
+            data-open={walletOpen}
+            aria-label="Workspace cards"
+          >
+            <div className="abi-wallet-reveal" inert={!walletOpen} aria-hidden={!walletOpen}>
+              <div className="abi-wallet-gallery-inner">
+                <div className="abi-wallet-gallery-heading">
+                  <span>Workspace cards</span>
+                </div>
+                <div
+                  className="abi-wallet-cards"
+                  role="region"
+                  aria-label="Workspace carousel"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                      e.preventDefault();
+                      scrollCards(e.key === "ArrowLeft" ? -1 : 1);
+                    }
+                  }}
+                >
+                  <div
+                    className="abi-wallet-track"
+                    ref={cardTrack}
+                    onScroll={(e) => {
+                      const track = e.currentTarget;
+                      const index = Math.max(
+                        0,
+                        Math.min(
+                          workspaces.length - 1,
+                          Math.round(track.scrollLeft / track.clientWidth),
+                        ),
+                      );
+                      if (workspaces[index]) {
+                        selectedCard.current = workspaces[index].id;
+                        setActiveId(workspaces[index].id);
+                      }
+                    }}
+                  >
+                    {workspaces.map((item, index) => (
+                      <div
+                        key={item.id}
+                        className="abi-wallet-choice"
+                        aria-hidden={index !== activeIndex}
+                        inert={index !== activeIndex}
+                      >
+                        <LiquidWalletCard
+                          name={item.name}
+                          network={
+                            testnetPreview
+                              ? "Base Sepolia testnet"
+                              : (item.wallet?.asset.network ?? "Account treasury")
+                          }
+                          currency={item.wallet?.asset.symbol ?? "USDC"}
+                          onOpen={() => {
+                            setActiveId(item.id);
+                            selectedCard.current = item.id;
+                            onChooseWorkspace?.(item.id);
+                            detailsPanel.current?.focus({ preventScroll: true });
+                            detailsPanel.current?.scrollIntoView({
+                              block: "nearest",
+                              behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                                ? "auto"
+                                : "smooth",
+                            });
+                          }}
+                        />
+                        <p>
+                          {item.name}
+                          {item.isDefault ? " · General workspace" : " · Workspace"}{" "}
+                          <span>{item.balance.availableUsdc} USDC</span>
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="abi-wallet-page" aria-live="polite">
+                    {workspaces.length
+                      ? `${activeIndex + 1} of ${workspaces.length}`
+                      : "Your workspaces are loading."}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
         </section>
         <section
           className="reference-vault abi-wallet-home"
@@ -218,7 +307,7 @@ export function MinimalOverview({
               aria-expanded={walletOpen}
               onClick={() => setWalletOpen(!walletOpen)}
             >
-              <span className="abi-wallet-object" ref={walletObject} aria-hidden="true">
+              <span className="abi-wallet-object" aria-hidden="true">
                 <span className="abi-wallet-back" />
                 <span className="abi-wallet-tucked abi-wallet-tucked-one" />
                 <span className="abi-wallet-tucked abi-wallet-tucked-two" />
@@ -226,14 +315,9 @@ export function MinimalOverview({
                 <span className="abi-wallet-tucked abi-wallet-tucked-four" />
                 <span className="abi-wallet-front">
                   <LeatherWalletFront
-                    width={frontWidth}
-                    id={`${leatherId}-wide`}
-                    className="abi-wallet-shape-wide"
-                  />
-                  <LeatherWalletFront
                     width={320}
-                    id={`${leatherId}-compact`}
-                    className="abi-wallet-shape-compact"
+                    id={`${leatherId}-regular`}
+                    className="abi-wallet-shape-regular"
                   />
                   <span className="abi-wallet-monogram">ABI</span>
                 </span>
@@ -247,83 +331,19 @@ export function MinimalOverview({
               </span>
             </button>
           </div>
-        </section>
-        <section
-          className="abi-wallet-home abi-wallet-gallery"
-          data-open={walletOpen}
-          aria-label="Workspace cards"
-        >
-          <div className="abi-wallet-reveal" inert={!walletOpen} aria-hidden={!walletOpen}>
-            <div className="abi-wallet-gallery-inner">
-              <div className="abi-wallet-gallery-heading">
-                <span>Workspace cards</span>
-              </div>
-              <div
-                className="abi-wallet-cards"
-                role="region"
-                aria-label="Workspace carousel"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-                    e.preventDefault();
-                    scrollCards(e.key === "ArrowLeft" ? -1 : 1);
-                  }
-                }}
+          {walletOpen &&
+            activeWorkspace &&
+            activeWorkspace.id === workspace?.id &&
+            renderWorkspaceDetails && (
+              <section
+                className="abi-overview-card-details"
+                ref={detailsPanel}
+                tabIndex={-1}
+                aria-label={`${activeWorkspace.name} workspace details`}
               >
-                <div
-                  className="abi-wallet-track"
-                  ref={cardTrack}
-                  onScroll={(e) => {
-                    const track = e.currentTarget;
-                    const index = Math.max(
-                      0,
-                      Math.min(
-                        workspaces.length - 1,
-                        Math.round(track.scrollLeft / track.clientWidth),
-                      ),
-                    );
-                    if (workspaces[index]) {
-                      selectedCard.current = workspaces[index].id;
-                      setActiveId(workspaces[index].id);
-                    }
-                  }}
-                >
-                  {workspaces.map((item, index) => (
-                    <div
-                      key={item.id}
-                      className="abi-wallet-choice"
-                      aria-hidden={index !== activeIndex}
-                      inert={index !== activeIndex}
-                    >
-                      <LiquidWalletCard
-                        name={item.name}
-                        network={
-                          testnetPreview
-                            ? "Base Sepolia testnet"
-                            : (item.wallet?.asset.network ?? "Account treasury")
-                        }
-                        currency={item.wallet?.asset.symbol ?? "USDC"}
-                        onOpen={() => {
-                          onChooseWorkspace?.(item.id);
-                          onNavigate("treasury");
-                        }}
-                      />
-                      <p>
-                        {item.name}
-                        {item.isDefault ? " · General workspace" : " · Workspace"}{" "}
-                        <span>{item.balance.availableUsdc} USDC</span>
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <p className="abi-wallet-page" aria-live="polite">
-                  {workspaces.length
-                    ? `${activeIndex + 1} of ${workspaces.length}`
-                    : "Your workspaces are loading."}
-                </p>
-              </div>
-            </div>
-          </div>
+                {renderWorkspaceDetails(activeWorkspace, detailsTab, setDetailsTab)}
+              </section>
+            )}
         </section>
       </div>
       <Dialog

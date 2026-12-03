@@ -605,7 +605,7 @@
 .abi-wallet-object {
   position: relative;
   display: block;
-  width: 100%;
+  width: min(300px, 85%);
   height: 250px;
   isolation: isolate;
 }
@@ -657,9 +657,10 @@
   position: absolute;
   z-index: 2;
   display: block;
+  aspect-ratio: 320 / 210;
   inset: 85px 0 auto;
   width: 100%;
-  height: 197px;
+  height: auto;
   overflow: visible;
   filter: drop-shadow(0 13px 10px #26334116);
   transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -1509,5 +1510,64 @@
   }
   .abi-wallet-front > .abi-wallet-shape-compact {
     display: block;
+  }
+}
+
+/* Overview holds the selected card and its existing controls in adjacent columns. */
+.reference-start > .abi-wallet-gallery {
+  margin-top: 32px;
+}
+.reference-start > .abi-wallet-gallery[data-open="false"] {
+  margin-top: 0;
+}
+.abi-overview-card-details {
+  min-width: 0;
+  margin-top: 32px;
+  width: 100%;
+}
+.studio-console .minimal-page.abi-card-detail-embedded {
+  padding: 0;
+  margin: 0;
+  max-width: none;
+  width: 100%;
+  min-width: 0;
+}
+.abi-card-embedded-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.abi-card-embedded-heading h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 500;
+}
+.abi-card-embedded-heading > span {
+  color: #525252;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.abi-card-detail-embedded .abi-card-tabs {
+  display: flex;
+  width: 100%;
+}
+.studio-console .abi-card-detail-embedded .abi-card-tabs button {
+  flex: 1;
+  padding-inline: 12px;
+}
+.abi-card-detail-embedded .abi-card-panel {
+  margin-top: 20px;
+}
+.abi-card-detail-embedded .abi-card-empty {
+  padding: 32px 16px;
+}
+.abi-card-detail-embedded .minimal-section {
+  margin: 0;
+}
+@media (max-width: 800px) {
+  .abi-overview-card-details {
+    margin-top: 24px;
   }
 }

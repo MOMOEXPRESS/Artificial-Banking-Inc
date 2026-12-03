@@ -182,8 +182,10 @@ bundled ambientCG Leather 028 grain (CC0), inset saddle stitching, dark finished
 edges and a warm stamped ABI mark. The pocket front slides down as one unit with
 its mark; tucked cards rise. Workspace cards keep their optical-glass material.
 
-On desktop, the Overview leather wallet spans its full grid column, matching the
-checklist cards beside it. Its front stays 197px high; the outline follows the
-measured width so grain, stitches and corner radii retain uniform physical scale.
-Narrow layouts retain the compact pocket. The tucked card colors, nearest the add
-button first, are red, green, yellow and blue.
+The Overview leather wallet returns to its compact 300px proportions on desktop
+and mobile. The tucked card colors, nearest the add button first, are red, green,
+yellow and blue. Opening the pocket reveals the smooth, scrollbar-free workspace
+carousel beneath the checklist on the left. The selected workspace’s Access keys,
+Settings and Activity tabs sit beneath the wallet on the right, reusing the existing
+scoped-key creation, spending limits, purchase controls and card status components.
+Selecting a card keeps the user in Overview and updates the adjacent controls.

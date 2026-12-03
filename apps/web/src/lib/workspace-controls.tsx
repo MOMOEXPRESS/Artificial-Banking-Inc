@@ -20,6 +20,8 @@ type Props = {
   initialTab?: string;
   testnetPreview?: boolean;
   balanceError?: string;
+  embedded?: boolean;
+  onTabChange?: (tab: string) => void;
 };
 export function WorkspaceSwitcher({
   items,
@@ -148,6 +150,8 @@ export function WorkspaceFunds({
   initialTab,
   testnetPreview = false,
   balanceError,
+  embedded = false,
+  onTabChange,
 }: Props) {
   const [tab, setTab] = useState(
     initialTab === "settings" ? "settings" : initialTab === "activity" ? "activity" : "keys",
@@ -157,6 +161,10 @@ export function WorkspaceFunds({
       initialTab === "settings" ? "settings" : initialTab === "activity" ? "activity" : "keys",
     );
   }, [initialTab]);
+  function chooseTab(next: string) {
+    setTab(next);
+    onTabChange?.(next);
+  }
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   async function toggleFreeze() {
@@ -177,51 +185,61 @@ export function WorkspaceFunds({
     }
   }
   return (
-    <section className="minimal-page abi-card-detail">
+    <section
+      className={`minimal-page abi-card-detail ${embedded ? "abi-card-detail-embedded" : ""}`}
+    >
+      {embedded && (
+        <header className="abi-card-embedded-heading">
+          <h2>{w.name}</h2>
+          <span>{w.balance.availableUsdc} USDC</span>
+        </header>
+      )}
       {balanceError && (
         <p role="status" className="minimal-note">
           {balanceError}
         </p>
       )}
-      <div className="abi-card-overview">
-        <LiquidWalletCard name={w.name} network="Workspace allocation" currency="USDC" />
-        <header className="abi-card-summary">
-          <h1>{w.name} card</h1>
-          <strong>
-            {w.balance.availableUsdc}{" "}
-            <span>USDC {w.isDefault ? "in account treasury" : "allocated"}</span>
-          </strong>
-          <p>
-            <strong>{w.card.remainingUsdc} USDC</strong> available for agents within spending
-            limits.
-          </p>
-          {w.card.periodLimits?.day && (
-            <p className="minimal-note">
-              Daily limit: {w.card.periodLimits.day.limitUsdc} USDC ·{" "}
-              {w.card.periodLimits.day.remainingUsdc} USDC remaining today. Adding funds does not
-              change this limit.
+      {!embedded && (
+        <div className="abi-card-overview">
+          <LiquidWalletCard name={w.name} network="Workspace allocation" currency="USDC" />
+          <header className="abi-card-summary">
+            <h1>{w.name} card</h1>
+            <strong>
+              {w.balance.availableUsdc}{" "}
+              <span>USDC {w.isDefault ? "in account treasury" : "allocated"}</span>
+            </strong>
+            <p>
+              <strong>{w.card.remainingUsdc} USDC</strong> available for agents within spending
+              limits.
             </p>
-          )}
-          <p>
-            {w.card.spentUsdc} spent · {w.card.pendingUsdc} reserved · {w.card.status}
-          </p>
-          {!testnetPreview && !!w.accountAllocations?.length && (
-            <p className="minimal-note">
-              {w.accountAllocations
-                .map(
-                  (a) =>
-                    `${a.amountUsdc} USDC on ${a.assetId.startsWith("base:") ? "Base" : "Ethereum"}`,
-                )
-                .join(" · ")}{" "}
-              allocated at the account. Mainnet agent purchases are not enabled.
+            {w.card.periodLimits?.day && (
+              <p className="minimal-note">
+                Daily limit: {w.card.periodLimits.day.limitUsdc} USDC ·{" "}
+                {w.card.periodLimits.day.remainingUsdc} USDC remaining today. Adding funds does not
+                change this limit.
+              </p>
+            )}
+            <p>
+              {w.card.spentUsdc} spent · {w.card.pendingUsdc} reserved · {w.card.status}
             </p>
-          )}
-          <p className="minimal-note">
-            Agent spending currently uses the Base Sepolia allowance. Manage account funding and
-            allocations in Billing.
-          </p>
-        </header>
-      </div>
+            {!testnetPreview && !!w.accountAllocations?.length && (
+              <p className="minimal-note">
+                {w.accountAllocations
+                  .map(
+                    (a) =>
+                      `${a.amountUsdc} USDC on ${a.assetId.startsWith("base:") ? "Base" : "Ethereum"}`,
+                  )
+                  .join(" · ")}{" "}
+                allocated at the account. Mainnet agent purchases are not enabled.
+              </p>
+            )}
+            <p className="minimal-note">
+              Agent spending currently uses the Base Sepolia allowance. Manage account funding and
+              allocations in Billing.
+            </p>
+          </header>
+        </div>
+      )}
       <div className="abi-card-tabs" role="tablist" aria-label="Card details">
         {[
           ["keys", "Access keys"],
@@ -236,7 +254,7 @@ export function WorkspaceFunds({
             aria-selected={tab === key}
             aria-controls="card-panel"
             tabIndex={tab === key ? 0 : -1}
-            onClick={() => setTab(key)}
+            onClick={() => chooseTab(key)}
             onKeyDown={(e) => {
               const keys = ["keys", "settings", "activity"];
               const i = keys.indexOf(tab);
@@ -252,7 +270,7 @@ export function WorkspaceFunds({
                         : null;
               if (next) {
                 e.preventDefault();
-                setTab(next);
+                chooseTab(next);
                 document.getElementById(`card-tab-${next}`)?.focus();
               }
             }}

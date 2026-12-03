@@ -1304,6 +1304,21 @@ export default function Console() {
                 )}
                 {view === "overview" && (
                   <MinimalOverview
+                    renderWorkspaceDetails={(item, tab, onTabChange) => (
+                      <WorkspaceFunds
+                        key={item.id}
+                        embedded
+                        initialTab={tab}
+                        onTabChange={onTabChange}
+                        workspace={item}
+                        workspaces={workspaceState.items.filter((w) => w.orgId === item.orgId)}
+                        gFetch={gFetch}
+                        onChanged={refreshWallets}
+                        readOnly={readOnly || org?.actor?.role === "approver"}
+                        testnetPreview={setup?.previewTestnet === true}
+                        onNavigate={(v, t) => setView(v as View, t)}
+                      />
+                    )}
                     onWorkspacesChanged={refreshWallets}
                     balanceError={workspaceState.error}
                     testnetPreview={setup?.previewTestnet === true}
