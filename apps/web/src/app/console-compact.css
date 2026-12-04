@@ -1,0 +1,180 @@
+/* User reference 2: compact neutral task surfaces, with the original silver palette. */
+body:has(.studio-console) .abi-finance-dialog {
+  width: min(400px, calc(100vw - 24px));
+  max-width: 400px;
+  padding: 20px;
+  gap: 14px;
+  border-radius: 10px;
+}
+.abi-finance-dialog > h2 {
+  font-size: 16px;
+}
+.abi-finance-dialog > p {
+  margin: -5px 0 2px;
+  font-size: 12px;
+}
+body:has(.studio-console) .abi-finance-dialog :is(input, textarea, [role="combobox"]) {
+  min-height: 38px;
+  font-size: 13px;
+  padding: 8px 10px;
+}
+.abi-deposit-dialog .abi-deposit-network-note {
+  margin: 12px 0 14px;
+  padding: 10px;
+  font-size: 12px;
+}
+.abi-deposit-dialog .abi-deposit-address {
+  gap: 8px;
+}
+.abi-deposit-dialog .abi-deposit-address code {
+  font-size: 11px;
+}
+.studio-console .abi-treasury-summary {
+  padding: 20px;
+  gap: 14px;
+  border-radius: 10px;
+}
+.studio-console .abi-treasury-title h2 {
+  font-size: 18px;
+}
+.studio-console .abi-funding-symbol {
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
+}
+.studio-console .abi-treasury-balance > strong {
+  font-size: 30px;
+  gap: 8px;
+  margin-top: 5px;
+}
+.studio-console .abi-treasury-breakdown {
+  padding-top: 16px;
+  gap: 16px 30px;
+}
+.studio-console .abi-treasury-breakdown dd {
+  font-size: 14px;
+}
+.studio-console .abi-allocation-composer {
+  padding: 18px;
+  gap: 12px;
+  border-radius: 10px;
+}
+.studio-console .abi-allocation-composer [role="combobox"] {
+  min-height: 38px;
+}
+.studio-console .abi-allocation-amount > div {
+  border-radius: 6px;
+}
+.studio-console .abi-allocation-amount input {
+  font-size: 22px;
+  min-height: 40px;
+}
+.studio-console .abi-social-heading {
+  margin-bottom: 20px;
+}
+.studio-console .abi-social-heading h2 {
+  font-size: 20px;
+}
+.studio-console .abi-social-identity {
+  padding: 16px;
+  gap: 20px;
+  align-items: flex-start;
+  border-radius: 10px;
+}
+.studio-console .abi-social-search {
+  margin-block: 20px 12px;
+}
+.studio-console .abi-social-search > div {
+  padding: 4px 6px 4px 12px;
+  border-radius: 7px;
+}
+.studio-console .minimal-page .abi-social-search input {
+  min-height: 34px;
+}
+.studio-console .abi-social-person {
+  padding: 12px 8px;
+  gap: 12px;
+}
+.studio-console .abi-social-avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 12px;
+}
+.studio-console .abi-social-person strong {
+  font-size: 14px;
+}
+.abi-send-entry--headless {
+  display: contents !important;
+}
+.studio-console .account-compliance {
+  display: grid;
+  gap: 16px;
+}
+.studio-console .account-compliance > .card {
+  padding: 18px;
+  margin: 0;
+  border-radius: 10px;
+}
+.studio-console .account-compliance .compliance-disclaimer {
+  margin: 0;
+}
+.studio-console .account-compliance .card-head {
+  padding: 0 0 14px;
+  margin-bottom: 14px;
+  gap: 12px;
+}
+.studio-console .account-compliance h2 {
+  font-size: 18px;
+}
+.studio-console .account-compliance .sub {
+  font-size: 13px;
+  line-height: 1.55;
+  margin-top: 5px;
+}
+.studio-console .compliance-limits {
+  border-radius: 6px;
+  padding: 12px;
+}
+.studio-console .compliance-summary {
+  gap: 14px 20px;
+}
+.studio-console .compliance-summary b {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.studio-console .compliance-summary span {
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+.studio-console .compliance-history {
+  font-size: 12px;
+  margin: 0;
+}
+.studio-console .compliance-history li {
+  padding-block: 10px;
+}
+.studio-console .team-role-label {
+  padding: 7px 10px;
+  background: #e8e9e6;
+  border-radius: 5px;
+  text-transform: capitalize;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .studio-console .abi-social-identity {
+    flex-direction: column;
+  }
+  .studio-console .abi-social-discovery {
+    max-width: none;
+  }
+  .studio-console .abi-treasury-summary {
+    padding: 16px;
+  }
+  .studio-console .account-compliance .card-head {
+    flex-wrap: wrap;
+  }
+  .studio-console .compliance-history li {
+    display: grid;
+    gap: 5px;
+  }
+}
