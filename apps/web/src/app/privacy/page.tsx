@@ -13,7 +13,7 @@ export default function PrivacyPage() {
         <div className="mkt-page-inner">
           <SectionHead
             title="Privacy notice"
-            sub="Version 2026-10-30. What ABI stores during pre-beta, why, and what you can ask for."
+            sub="Version 2026-12-04. What ABI stores during pre-beta, why, and what you can ask for."
           />
           <div className="mkt-prose">
             <h3>Account data</h3>
@@ -23,6 +23,15 @@ export default function PrivacyPage() {
               the terms, and session metadata such as user agent and IP address at sign-in. We use
               it to run your account, keep it secure, and send verification, invitation and approval
               emails.
+            </p>
+            <h3>Delivery information</h3>
+            <p>
+              When you save delivery details, we store your recipient name, phone number, address
+              and phone-verification status for physical purchases. Order delivery details are
+              shared with the relevant seller and fulfillment provider. When enabled, Twilio Verify
+              processes your phone number and verification code, Mapbox processes address searches,
+              and Stripe hosts card collection for account top-ups. ABI never stores your full card
+              number or security code. You can enter addresses manually.
             </p>
             <h3>Verification (KYC and KYA)</h3>
             <p>

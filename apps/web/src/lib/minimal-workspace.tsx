@@ -915,8 +915,8 @@ export function MinimalBilling({
       <header className="abi-funding-heading">
         <CreditCard size={22} />
         <div>
-          <h2>Pay by card</h2>
-          <p>Secure card payments through Stripe.</p>
+          <h2>Top up by card</h2>
+          <p>Add USD credits with Stripe Checkout.</p>
         </div>
       </header>
       <div className="abi-card-funding-body">
@@ -958,7 +958,10 @@ export function MinimalBilling({
             {data.method ? "Replace card" : "Add card"}
           </button>
           {!data.cardFundingAvailable && (
-            <p className="minimal-note">Card payments are not enabled for this deployment yet.</p>
+            <p className="minimal-note">
+              Card top-ups aren’t available yet. Stripe setup must be completed before you can add
+              money.
+            </p>
           )}
         </div>
       </div>

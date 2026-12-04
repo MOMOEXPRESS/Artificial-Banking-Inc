@@ -10,6 +10,12 @@ import type { Session } from "./console-types";
 import type { GuardianFetch } from "./flows/client";
 import { browserApiBase } from "./browser-api";
 import { MarketplaceCases } from "./marketplace-cases";
+import {
+  deliveryChanged,
+  deliveryJson,
+  shippingDetails,
+  type DeliveryProfile,
+} from "./delivery-profile";
 import { MarketplaceResources } from "./marketplace-resources";
 export type MarketplaceTab = "shop" | "orders" | "resources";
 type Item = {
@@ -55,13 +61,38 @@ function LiveMarketplaceBuyer({
     [message, setMessage] = useState(""),
     [delivery, setDelivery] = useState(""),
     [error, setError] = useState("");
-  const [shippingAddress, setShippingAddress] = useState({
-    name: "",
-    line1: "",
-    city: "",
-    postalCode: "",
-    country: "",
-  });
+  const [deliveryProfile, setDeliveryProfile] = useState<DeliveryProfile | null>(null);
+  const [deliveryError, setDeliveryError] = useState("");
+  const shippingAddress = deliveryProfile ? shippingDetails(deliveryProfile.details) : undefined;
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      gFetch("/v1/auth/delivery")
+        .then(deliveryJson)
+        .then((p) => {
+          if (live) {
+            setDeliveryProfile(p);
+            setDeliveryError("");
+            setQuote(null);
+          }
+        })
+        .catch(() => {
+          if (live) {
+            setDeliveryProfile(null);
+            setDeliveryError(
+              "Couldn’t load your delivery details. Review them in Settings before purchasing.",
+            );
+          }
+        });
+    if (session.mode === "session") {
+      void load();
+      window.addEventListener(deliveryChanged, load);
+    }
+    return () => {
+      live = false;
+      window.removeEventListener(deliveryChanged, load);
+    };
+  }, [gFetch, session.mode]);
   const load = useCallback(async () => {
     setLoadingOrders(true);
     setOrdersError("");
@@ -141,6 +172,8 @@ function LiveMarketplaceBuyer({
     );
   }
   async function prepare() {
+    if (shortlist.some((p) => p.kind === "physical") && !deliveryProfile?.complete)
+      throw Error("Complete delivery details and verify your phone in Settings → Account first.");
     const cart = await agentCall("/carts", {});
     let revision = cart.revision;
     for (const p of shortlist) {
@@ -161,6 +194,8 @@ function LiveMarketplaceBuyer({
   }
   async function purchase() {
     if (!quote) return;
+    if (quote.items.some((p) => p.kind === "physical") && !deliveryProfile?.complete)
+      throw Error("Complete your account before purchasing physical products.");
     const order = await agentCall("/checkout", {
       quoteId: quote.id,
       idempotencyKey: `quote:${quote.id}`,
@@ -254,33 +289,46 @@ function LiveMarketplaceBuyer({
                   ))}
                 </ul>
                 {shortlist.some((p) => p.kind === "physical") && (
-                  <div className="market-form">
-                    {[
-                      ["name", "Recipient name"],
-                      ["line1", "Street address"],
-                      ["city", "City"],
-                      ["postalCode", "Postal code"],
-                      ["country", "Country (two-letter ISO code)"],
-                    ].map(([key, label]) => (
-                      <label key={key}>
-                        {label}
-                        <input
-                          value={shippingAddress[key as keyof typeof shippingAddress]}
-                          maxLength={key === "country" ? 2 : 200}
-                          onChange={(e) => {
-                            setShippingAddress((v) => ({
-                              ...v,
-                              [key]:
-                                key === "country" ? e.target.value.toUpperCase() : e.target.value,
-                            }));
-                            setQuote(null);
-                          }}
-                        />
-                      </label>
-                    ))}
+                  <div className="market-delivery-summary">
+                    <h3>Deliver to</h3>
+                    {deliveryProfile?.complete && shippingAddress ? (
+                      <p>
+                        {shippingAddress.name}
+                        <br />
+                        {shippingAddress.line1}
+                        {shippingAddress.line2 && (
+                          <>
+                            <br />
+                            {shippingAddress.line2}
+                          </>
+                        )}
+                        <br />
+                        {shippingAddress.city}, {shippingAddress.region}{" "}
+                        {shippingAddress.postalCode}
+                        <br />
+                        {shippingAddress.country}
+                        <br />
+                        {shippingAddress.phone}
+                      </p>
+                    ) : (
+                      <p>
+                        {deliveryError ||
+                          "Complete your delivery details and verify your phone before purchasing physical products."}
+                      </p>
+                    )}
+                    <a href="/console?view=settings&section=profile#delivery-details">
+                      {deliveryProfile?.complete ? "Edit delivery details" : "Complete account"}
+                    </a>
                   </div>
                 )}
-                <button disabled={busy || !agent} onClick={() => void act(prepare)}>
+                <button
+                  disabled={
+                    busy ||
+                    !agent ||
+                    (shortlist.some((p) => p.kind === "physical") && !deliveryProfile?.complete)
+                  }
+                  onClick={() => void act(prepare)}
+                >
                   Prepare a quote
                 </button>
               </>

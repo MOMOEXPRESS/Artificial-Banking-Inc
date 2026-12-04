@@ -1121,6 +1121,17 @@ CREATE TABLE IF NOT EXISTS waitlist (
 CREATE INDEX IF NOT EXISTS idx_waitlist_created ON waitlist(created_at);
 CREATE INDEX IF NOT EXISTS idx_waitlist_notified ON waitlist(notified_at);
 -- Per-org notification email recipient. No row = send to the org owner.
+CREATE TABLE IF NOT EXISTS delivery_profiles (
+  user_id TEXT PRIMARY KEY REFERENCES users(id), details_json TEXT NOT NULL,
+  verified_phone TEXT, updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS delivery_phone_challenges (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), phone TEXT NOT NULL,
+  created_at INTEGER NOT NULL, provider_sid TEXT, attempts INTEGER NOT NULL DEFAULT 0,
+  consumed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS delivery_phone_user ON delivery_phone_challenges(user_id,created_at);
+CREATE INDEX IF NOT EXISTS delivery_phone_number ON delivery_phone_challenges(phone,created_at);
 CREATE TABLE IF NOT EXISTS account_profiles (
   user_id TEXT PRIMARY KEY REFERENCES users(id),
   avatar_data_url TEXT

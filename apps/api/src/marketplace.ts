@@ -56,6 +56,7 @@ export type CommerceActor = { orgId: string; agentId: string; sessionId?: string
 export type PaymentResult = { status: number; body: Record<string, any> };
 export interface CommerceAdapters {
   now?: () => number;
+  validateDelivery?: (orgId: string, address: unknown) => void;
   payment?: (
     actor: CommerceActor,
     input: { endpointUrl: string; priceMicro: string; idempotencyKey: string; orderId: string },
@@ -759,8 +760,15 @@ export function createMarketplace(db: CommerceDatabase, adapters: CommerceAdapte
       if (!input || typeof input !== "object")
         return fail("ADDRESS_REQUIRED", "A shipping address is required", 400);
       const address: Record<string, string> = {};
-      for (const field of ["name", "line1", "city", "postalCode", "country"])
+      for (const field of ["name", "line1", "city", "country"])
         address[field] = text(input[field], field === "country" ? 2 : 200);
+      for (const field of ["line2", "region", "postalCode", "phone"])
+        if (input[field] !== undefined)
+          address[field] =
+            typeof input[field] === "string" && input[field].length <= 200
+              ? input[field].trim()
+              : text(input[field], 200);
+      adapters.validateDelivery?.(actor.orgId, address);
       if (!/^[A-Z]{2}$/.test(address.country))
         return fail("INVALID_INPUT", "Country must be an uppercase ISO code", 400);
       if (!input || typeof input !== "object")
@@ -838,6 +846,7 @@ export function createMarketplace(db: CommerceDatabase, adapters: CommerceAdapte
           if (p.version !== i.version || p.price_micro !== i.priceMicro)
             return fail("QUOTE_CHANGED", "Price or listing changed; request a fresh quote");
           if (i.kind === "physical") {
+            adapters.validateDelivery?.(actor.orgId, address);
             if (!adapters.escrow)
               return fail(
                 "ESCROW_UNAVAILABLE",
@@ -850,7 +859,13 @@ export function createMarketplace(db: CommerceDatabase, adapters: CommerceAdapte
                 "Request a shipping and tax inclusive quote before physical checkout",
                 503,
               );
-            if (json(address) !== json(i.shippingAddress))
+            if (
+              json(
+                Object.entries((address ?? {}) as Record<string, unknown>).sort(([a], [b]) =>
+                  a.localeCompare(b),
+                ),
+              ) !== json(Object.entries(i.shippingAddress).sort(([a], [b]) => a.localeCompare(b)))
+            )
               return fail("ADDRESS_CHANGED", "Shipping address differs from the reviewed quote");
           }
         }
@@ -923,6 +938,16 @@ export function createMarketplace(db: CommerceDatabase, adapters: CommerceAdapte
           continue;
         const p = decode(r.snapshot_json);
         if (r.payment_state === "unpaid") {
+          if (p.kind === "physical") {
+            const orderAddress = get(
+              "SELECT address_json FROM marketplace_orders WHERE id=?",
+              orderId,
+            );
+            adapters.validateDelivery?.(
+              actor.orgId,
+              orderAddress?.address_json ? decode(orderAddress.address_json) : null,
+            );
+          }
           available(r.product_id);
           if (!adapters.sellerReady?.(r.seller_org))
             return fail("VENDOR_NOT_READY", "Vendor payout configuration changed");

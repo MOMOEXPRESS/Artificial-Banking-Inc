@@ -483,3 +483,150 @@
   outline: 2px solid #2878c9;
   outline-offset: 3px;
 }
+
+/* Familiar checkout fields, using the existing silver Account settings surface. */
+.account-delivery {
+  padding: 28px 0;
+  border-bottom: 1px solid #dcded8;
+  scroll-margin-top: 20px;
+}
+.account-delivery-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.account-delivery-heading p,
+.delivery-help {
+  color: #555d65;
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 7px 0 14px;
+  max-width: 65ch;
+}
+.delivery-status {
+  font-size: 12px;
+  color: #4c555b;
+  white-space: nowrap;
+  padding-top: 4px;
+}
+.delivery-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.delivery-fields label {
+  min-width: 0;
+}
+.delivery-full {
+  grid-column: 1 / -1;
+}
+.delivery-phone-actions {
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
+}
+.delivery-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #126c50;
+  font-size: 13px;
+}
+.delivery-code {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin: 16px 0;
+  max-width: 400px;
+}
+.delivery-code label {
+  flex: 1;
+}
+.delivery-code button {
+  flex-shrink: 0;
+}
+.delivery-error {
+  color: #a32b25;
+  font-size: 14px;
+}
+.delivery-suggestions {
+  background: #fafafa;
+  border: 1px solid #d1d6db;
+  border-radius: 8px;
+  padding: 4px;
+  margin-top: 8px;
+}
+.delivery-suggestions ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.studio-console .delivery-suggestions button {
+  width: 100%;
+  text-align: left;
+  color: #292b2d;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-radius: 4px;
+  padding: 10px;
+  white-space: normal;
+}
+.studio-console .delivery-suggestions button:hover,
+.studio-console .delivery-suggestions button:focus-visible {
+  background: #e9ecef;
+}
+.delivery-suggestions small {
+  display: block;
+  font-size: 11px;
+  color: #555d65;
+  padding: 4px 10px;
+}
+.account-completion-reminder {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  margin: 0 auto 24px;
+  max-width: 1100px;
+  background: #ffffff7d;
+  border: 1px solid #d9ddde;
+  border-radius: 8px;
+}
+.account-completion-reminder strong {
+  font-size: 14px;
+  font-weight: 500;
+}
+.account-completion-reminder p {
+  margin: 4px 0 0;
+  color: #555d65;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.account-completion-reminder button {
+  flex-shrink: 0;
+}
+.market-delivery-summary {
+  padding: 16px 0;
+  border-block: 1px solid #d9ddde;
+  margin: 16px 0;
+}
+@media (max-width: 540px) {
+  .delivery-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .account-completion-reminder {
+    align-items: start;
+    flex-direction: column;
+  }
+  .account-delivery-heading {
+    gap: 8px;
+  }
+}

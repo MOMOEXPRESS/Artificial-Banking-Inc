@@ -723,3 +723,63 @@ test("seller API rejects secret-bearing or malformed endpoint metadata before pe
   );
   assert.equal(f.m.inventory("seller")[0].name, "Trail backpack");
 });
+
+test("physical purchases require delivery completion at quote, checkout and payment", async () => {
+  let ready = false,
+    funded = 0;
+  const f = fixture({
+    validateDelivery: (_org, address) => {
+      if (!ready || !(address as any)?.phone)
+        throw new CommerceError("ACCOUNT_COMPLETION_REQUIRED", "Complete account");
+    },
+    fulfillment: {
+      quote: async () => ({
+        reference: "shipping",
+        totalMicro: "1500000",
+        expiresAt: Date.now() + 120000,
+      }),
+    },
+    escrow: {
+      fund: async () => {
+        funded++;
+        return { status: 200, body: { state: "escrowed", escrowRef: "held" } };
+      },
+      release: async () => {},
+      refund: async () => {},
+    },
+  });
+  const p = f.product("seller", { kind: "physical", offerId: undefined }),
+    c = f.cart(p.id);
+  const address = {
+    name: "Alex Morgan",
+    line1: "1 Example",
+    line2: "Apartment 2",
+    city: "Paris",
+    region: "Île-de-France",
+    postalCode: "75001",
+    country: "FR",
+    phone: "+33612345678",
+  };
+  await assert.rejects(
+    f.m.shippingQuote(f.a, c.id, address),
+    (e: any) => e.code === "ACCOUNT_COMPLETION_REQUIRED",
+  );
+  ready = true;
+  const q = await f.m.shippingQuote(f.a, c.id, address);
+  ready = false;
+  assert.throws(
+    () => f.m.checkout(f.a, q.id, "completion", address),
+    (e: any) => e.code === "ACCOUNT_COMPLETION_REQUIRED",
+  );
+  ready = true;
+  const order = f.m.checkout(f.a, q.id, "completion", address);
+  ready = false;
+  await assert.rejects(
+    f.m.pay(f.a, order.id),
+    (e: any) => e.code === "ACCOUNT_COMPLETION_REQUIRED",
+  );
+  assert.equal(funded, 0);
+  ready = true;
+  await f.m.pay(f.a, order.id);
+  assert.equal(funded, 1);
+});

@@ -1,4 +1,5 @@
 import type express from "express";
+import { verifiedDeliveryMatches } from "./delivery-profile.js";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { CommerceError, createMarketplace, type CommerceActor, type CommerceAdapters } from "./marketplace.js";
 import { commerceDatabase, sellerStore, store, type OrgRow } from "./store.js";
@@ -20,6 +21,9 @@ export function registerMarketplaceRoutes(app: express.Express, deps: {
     ...marketplaceProviderAdapters(deps.payment),
     ...deps.adapters,
     payment: deps.payment,
+    validateDelivery: (orgId,address) => {
+      if (!verifiedDeliveryMatches(orgId,address)) throw new CommerceError("ACCOUNT_COMPLETION_REQUIRED","Save delivery details and verify the recipient phone in Settings → Account before purchasing physical products.",409);
+    },
     vendorName: (orgId) => store.getSellerProfile(orgId)?.displayName ?? orgId,
     sellerReady: (id) => Boolean(store.getSellerProfile(id)?.payoutAddress),
     offer: (id) => {

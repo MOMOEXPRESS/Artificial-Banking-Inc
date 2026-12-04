@@ -30,6 +30,7 @@ import { StudioNav } from "../../lib/studio-nav";
 import { MarketplaceBuyer } from "../../lib/marketplace-buyer";
 import { ChatView, type ChatDraft } from "../../lib/chat-view";
 import { PolicyView, type Policy } from "../../lib/policy-view";
+import { AccountCompletionReminder } from "../../lib/account-completion-reminder";
 import { SettingsView } from "../../lib/settings-view";
 import { loadTabAgentKeys, mergeAgentKeys, saveTabAgentKeys } from "../../lib/agent-keys-tab";
 import { PageTour } from "../../lib/page-tour";
@@ -1222,6 +1223,13 @@ export default function Console() {
           </div>
 
           <div className="scroll">
+            {view !== "settings" && (
+              <AccountCompletionReminder
+                gFetch={gFetch}
+                isSessionUser={session.mode === "session"}
+                onComplete={() => setView("settings", "profile")}
+              />
+            )}
             {banner && view !== "approvals" && (
               <div className="banner" style={{ marginBottom: 12 }}>
                 <span className="ico">

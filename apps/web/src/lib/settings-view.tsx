@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { SettingsViewProps } from "./settings-types";
 import { CompliancePanel } from "./compliance-panel";
+import { AccountDeliveryPanel } from "./account-delivery-panel";
 import { AccountProfilePanel } from "./account-profile-panel";
 import { AccountNotificationsPanel } from "./account-notifications-panel";
 import { TeamSettingsPanel } from "./team-settings-panel";
@@ -71,16 +72,20 @@ export function SettingsView(props: SettingsViewProps) {
               gFetch={props.gFetch}
               isSessionUser={props.session.mode === "session"}
             />
+            <AccountDeliveryPanel
+              gFetch={props.gFetch}
+              isSessionUser={props.session.mode === "session"}
+            />
+            <AccountNotificationsPanel
+              gFetch={props.gFetch}
+              canEdit={(props.actorRole ?? "owner") === "owner"}
+            />
             <AccountAccessPanel
               gFetch={props.gFetch}
               act={props.act}
               locked={props.busy}
               isSessionUser={props.session.mode === "session"}
               onSignOut={props.onSignOut}
-            />
-            <AccountNotificationsPanel
-              gFetch={props.gFetch}
-              canEdit={(props.actorRole ?? "owner") === "owner"}
             />
           </>
         )}

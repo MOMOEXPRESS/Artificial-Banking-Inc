@@ -31,3 +31,9 @@ Verification: 13 existing remote-MCP/workspace API cases passed, exercising offi
 The user's annotation 2 is the primary interaction/style reference across the app. The user restored the original light silver background; retain the existing warm-silver tokens and white glass working surfaces. Treasury, allocation, Social identity/search/contact rows and KYC/KYA/history reuse compact labels, controls and section rules. Owner membership rows use a static role label. Social's hidden transfer controller no longer creates an empty glass box.
 
 Browser fixtures covered 1440px, the annotated 652px width, 390px and 320px layouts for Overview/picker, treasury, Top up, Send/review, Social/contact Send, Team and Compliance. Additional checks covered the seller shell, a failing transfer-profile request with disabled Review and retry, and Marketplace/Connect/Reports. All 185 frontend tests passed. Fixture responses are synthetic and no production funds or memberships were changed. The restored light palette receives a focused follow-up check.
+
+## Delivery details and account completion — 4 December 2026
+
+- Shopify-style shipping forms and the [Stripe Address Element](https://docs.stripe.com/elements/address-element): recipient name, country before address, address suggestions plus manual fallback, city/region/postal fields with browser shipping autocomplete. Implemented in Account above Notifications using existing silver settings surfaces.
+- [Twilio Verify](https://www.twilio.com/docs/verify/api): explicit Send code → enter SMS code → verified state; cooldown and inline recovery. No decorative verification progress or fabricated success.
+- [Stripe-hosted Checkout](https://docs.stripe.com/payments/checkout): card top-ups redirect to Stripe; account completion never collects card details. Existing signed webhooks remain the funding authority.

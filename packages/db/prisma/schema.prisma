@@ -601,6 +601,27 @@ model Decisions {
   @@map("decisions")
 }
 
+model DeliveryPhoneChallenges {
+  id String @id
+  userId String @map("user_id") // -> users.id
+  phone String
+  createdAt Int @map("created_at")
+  providerSid String? @map("provider_sid")
+  attempts Int @default(0)
+  consumedAt Int? @map("consumed_at")
+  @@index([phone, createdAt])
+  @@index([userId, createdAt])
+  @@map("delivery_phone_challenges")
+}
+
+model DeliveryProfiles {
+  userId String @id @map("user_id") // -> users.id
+  detailsJson String @map("details_json")
+  verifiedPhone String? @map("verified_phone")
+  updatedAt Int @map("updated_at")
+  @@map("delivery_profiles")
+}
+
 model Departments {
   id String @id
   orgId String @map("org_id") // -> orgs.id
