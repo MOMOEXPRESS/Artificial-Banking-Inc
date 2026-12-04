@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const LEGACY_HOSTS = new Set([
+  "artificialbanking.app",
+  "www.artificialbanking.app",
   "artificial-banking-inc-web.vercel.app",
   "artificial-banking-inc-web-momoexpress-projects.vercel.app",
   "artificial-banking-inc-web-git-main-momoexpress-projects.vercel.app",
@@ -44,7 +46,7 @@ export function proxy(request: NextRequest) {
 
   const destination = request.nextUrl.clone();
   destination.protocol = "https:";
-  destination.host = "artificialbanking.app";
+  destination.host = "marketle.online";
   destination.port = "";
   const response = NextResponse.redirect(destination, 307);
   // Keep the initial rollout reversible and never cache a cookie-dependent

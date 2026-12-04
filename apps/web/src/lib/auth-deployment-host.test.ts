@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 import { proxy } from "../proxy";
 
 const oldOrigin = "https://artificial-banking-inc-web.vercel.app";
-const currentOrigin = "https://artificialbanking.app";
+const currentOrigin = "https://marketle.online";
 function request(path: string, method = "GET", cookie?: string, origin = oldOrigin) {
   return new NextRequest(`${origin}${path}`, {
     method,
@@ -95,5 +95,28 @@ test("only known production hosts redirect; the new domain, previews and foreign
     else process.env.VERCEL_ENV = saved.environment;
     if (saved.host === undefined) delete process.env.VERCEL_URL;
     else process.env.VERCEL_URL = saved.host;
+  }
+});
+
+test("the previous custom domain moves shared pages but preserves host-bound flows", () => {
+  for (const origin of ["https://artificialbanking.app", "https://www.artificialbanking.app"]) {
+    assert.equal(
+      proxy(request("/console?view=billing", "GET", undefined, origin)).headers.get("location"),
+      currentOrigin + "/console?view=billing",
+    );
+    assert.equal(
+      proxy(request("/console", "GET", "abi_session=fixture", origin)).headers.get("location"),
+      null,
+    );
+    assert.equal(
+      proxy(request("/auth/callback?code=fixture", "GET", undefined, origin)).headers.get(
+        "location",
+      ),
+      null,
+    );
+    assert.equal(
+      proxy(request("/abi-api/v1/auth/me", "GET", undefined, origin)).headers.get("location"),
+      null,
+    );
   }
 });

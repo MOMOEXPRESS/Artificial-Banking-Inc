@@ -59,13 +59,13 @@ Point health checks at `/health`; use `/ready` before sending traffic after depl
 
 ### ABI production domain
 
-The public console is `https://artificialbanking.app`; Cloudflare remains the
+The public console is `https://marketle.online`; Cloudflare remains the
 registrar and authoritative DNS provider. Use the records recommended for this
 project by Vercel's domain configuration, with DNS-only records. `www` redirects
 to the apex. Do not replace nameservers or unrelated email records.
 
-- Vercel production `NEXT_PUBLIC_SITE_URL=https://artificialbanking.app`.
-- Worker `ABI_CONSOLE_URL=https://artificialbanking.app`; keep both the new
+- Vercel production `NEXT_PUBLIC_SITE_URL=https://marketle.online`.
+- Worker `ABI_CONSOLE_URL=https://marketle.online`; keep both the new
   origin and `https://artificial-banking-inc-web.vercel.app` in `ABI_CORS_ORIGINS`.
 - Supabase Site URL is the new origin. Allow the exact new `/auth/callback`
   URL and retain the old Vercel callback during the transition.
@@ -105,7 +105,7 @@ Email is not optional for production signup unless that testnet flag is set.
 3. On the Worker set (`npx wrangler secret put BREVO_API_KEY --config ./wrangler.toml` from `apps/api-worker`):
    - `BREVO_API_KEY=<api-key>`
    - `ABI_NOTIFY_EMAIL_FROM=ABI <your-verified-sender@example.com>`
-   - `ABI_CONSOLE_URL=https://artificialbanking.app` (or your console URL)
+   - `ABI_CONSOLE_URL=https://marketle.online` (or your console URL)
 
 ## 4. Production gates (automatic)
 
@@ -158,3 +158,14 @@ POLICYVAULT_API_URL=https://your-api.example POLICYVAULT_API_KEY=pv_agent_... \
 - [`docs/FREE-STACK.md`](./FREE-STACK.md) — free substitutes for paid services
 - [`docs/GO_LIVE.md`](./GO_LIVE.md) — operator checklist
 - [`docs/SECURITY.md`](./SECURITY.md) — security posture
+
+
+## Marketle domain — 5 December 2026
+
+The production website is `https://marketle.online`; `www.marketle.online` redirects there. Cloudflare hosts DNS and email routing; Vercel hosts the existing project. Preserve MX, SPF and DKIM records when changing web DNS.
+
+`NEXT_PUBLIC_SITE_URL` on Vercel and the API Worker's `ABI_CONSOLE_URL` point to the new origin. API CORS includes the new root and www origins while retaining existing origins for active old-domain sessions. The API Durable Object, user records, keys and balances are unchanged. The Worker/API origin stays stable.
+
+`src/proxy.ts` redirects shared pages from `artificialbanking.app` and legacy production hosts to Marketle, preserving path and query parameters. API calls, webhooks, assets, OAuth callbacks and existing authenticated account tabs stay on their original host. Cookies and local storage do not move between these unrelated domains; users sign in on the new domain.
+
+Supabase Authentication → URL Configuration must set Site URL to `https://marketle.online` and include `https://marketle.online/auth/callback` in Redirect URLs, keeping existing callback entries. The connected Supabase tools do not expose this management setting. A cancelled OAuth flow still returned to the legacy default URL during the initial domain migration check; the operator was asked to update the allowlist. OAuth completion must be verified after that setting changes. Google/GitHub provider callback URLs remain the existing Supabase callback and do not need a new provider app registration.

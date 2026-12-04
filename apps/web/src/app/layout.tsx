@@ -52,7 +52,7 @@ const plexMono = localFont({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://artificialbanking.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://marketle.online";
 
 const SITE_TITLE = "ABI — The agentic marketplace";
 const SITE_DESCRIPTION =
