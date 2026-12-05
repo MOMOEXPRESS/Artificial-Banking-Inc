@@ -33,8 +33,8 @@ export function StudioNav({
         ["settings", "Settings", "gear"],
       ]
     : [
-        ["overview", "Overview", "home"],
         ["marketplace", "Marketplace", "storefront"],
+        ["overview", "Wallet", "wallet"],
         ["connect", "Connect", "key"],
         ["billing", "Billing", "creditCard"],
         ["insights", "Reports", "chart"],

@@ -109,10 +109,10 @@ const SELLER = sellerUrl() ?? "";
 
 const NAV: { key: View; label: string; icon: string; group: string }[] = [
   { key: "marketplace", label: "Marketplace", icon: "search", group: "Home" },
+  { key: "overview", label: "Wallet", icon: "wallet", group: "Home" },
   { key: "chat", label: "Ask ABI", icon: "spark", group: "Home" },
-  { key: "overview", label: "Overview", icon: "home", group: "Home" },
   { key: "insights", label: "Reports", icon: "chart", group: "Money" },
-  { key: "treasury", label: "Wallet", icon: "wallet", group: "Money" },
+  { key: "treasury", label: "Wallet details", icon: "wallet", group: "Money" },
   { key: "payments", label: "Transactions", icon: "zap", group: "Money" },
   { key: "agents", label: "Agents", icon: "key", group: "Connections" },
   { key: "work", label: "Work", icon: "book", group: "Connections" },
@@ -132,8 +132,8 @@ const WAITLIST_NAV: { key: View; label: string; icon: string; group: string } = 
 const NAV_GROUPS = ["Home", "Money", "Connections", "Controls", "Developers"] as const;
 
 const MOBILE_NAV: { key: View; label: string; icon: string }[] = [
-  { key: "overview", label: "Home", icon: "home" },
-  { key: "treasury", label: "Money", icon: "wallet" },
+  { key: "marketplace", label: "Marketplace", icon: "storefront" },
+  { key: "overview", label: "Wallet", icon: "wallet" },
   { key: "agents", label: "Agents", icon: "key" },
   { key: "approvals", label: "Approvals", icon: "check" },
 ];
@@ -335,7 +335,7 @@ export default function Console() {
   const [prefs, setPrefs] = useState<Prefs>({ autoJump: true });
   const [hydrated, setHydrated] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [view, setViewState] = useState<View>("overview");
+  const [view, setViewState] = useState<View>("marketplace");
   const [tabHint, setTabHint] = useState<string | null>(null);
   const [org, setOrg] = useState<OrgView | null>(null);
   const [decisions, setDecisions] = useState<Decision[]>([]);
@@ -1164,9 +1164,7 @@ export default function Console() {
                   <DropdownMenuItem onSelect={() => setView("settings")}>
                     Preferences
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setView("overview")}>
-                    Workspace
-                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setView("overview")}>Wallet</DropdownMenuItem>
                   <DropdownMenuItem
                     onSelect={() => {
                       window.location.href = "/partners/login";
