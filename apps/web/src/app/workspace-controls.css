@@ -112,7 +112,7 @@ label.abi-workspace-check {
   line-height: 1.5;
 }
 .abi-workspace-check input {
-  accent-color: #2878c9;
+  accent-color: var(--marketle-link);
   width: 17px;
   height: 17px;
   flex: none;
@@ -295,7 +295,7 @@ label.abi-workspace-check {
   height: 44px;
   margin-bottom: 20px;
   border-radius: 12px;
-  color: #2878c9;
+  color: var(--marketle-link);
   background: #eaf2fc;
 }
 .abi-wallet-action-dialog h2 {
@@ -314,11 +314,11 @@ label.abi-workspace-check {
   margin: 0;
 }
 .abi-wallet-action-dialog :is(input, button[role="combobox"]):focus-visible {
-  outline: 2px solid #2878c9;
+  outline: 2px solid var(--marketle-link);
   outline-offset: 3px;
 }
 .abi-wallet-action-dialog input {
-  caret-color: #2878c9;
+  caret-color: var(--marketle-link);
   font-variant-numeric: tabular-nums;
 }
 .abi-wallet-action-dialog input::placeholder {
@@ -376,7 +376,7 @@ label.abi-workspace-check {
   margin: 8px 0 22px;
 }
 .abi-receive-network > svg {
-  color: #2878c9;
+  color: var(--marketle-link);
 }
 .abi-receive-network strong,
 .abi-receive-network span {
@@ -546,7 +546,7 @@ label.abi-workspace-check {
   min-height: 18px;
   height: 18px;
   flex: none;
-  accent-color: #246bc4;
+  accent-color: var(--marketle-link);
 }
 
 .abi-asset-network-heading {

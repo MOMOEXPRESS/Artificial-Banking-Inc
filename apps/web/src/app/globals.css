@@ -32,8 +32,8 @@
   --color-border-strong: rgba(255, 255, 255, 0.18);
   --color-border-canvas: rgba(10, 10, 12, 0.1);
 
-  --color-accent: #3d7ab8;
-  --color-accent-hover: #2f6399;
+  --color-accent: var(--marketle-amber);
+  --color-accent-hover: var(--marketle-amber);
   --color-accent-soft: rgba(61, 122, 184, 0.16);
   --color-success: #22c55e;
   --color-success-soft: rgba(34, 197, 94, 0.16);
@@ -1157,8 +1157,8 @@ body::after {
   top: -11px;
   left: 50%;
   transform: translateX(-50%);
-  background: #3d7ab8;
-  color: #06121f;
+  background: var(--marketle-amber);
+  color: var(--marketle-ink);
   font-size: var(--text-2xs);
   font-weight: 750;
   padding: 2px 7px;
@@ -6000,7 +6000,7 @@ input[type="range"].slider::-moz-range-thumb {
   width: 15px;
   height: 15px;
   flex-shrink: 0;
-  accent-color: var(--color-accent, #2f6399);
+  accent-color: var(--color-accent, var(--marketle-link));
 }
 
 .login-wrap.is-keys .login-brand-beat {
@@ -7133,7 +7133,7 @@ input[type="range"].slider::-moz-range-thumb {
   place-items: center;
   border-radius: var(--radius-lg);
   background: rgba(61, 122, 184, 0.12);
-  color: #2f6399;
+  color: var(--marketle-link);
   margin-bottom: 16px;
 }
 

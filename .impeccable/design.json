@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-11-07T22:32:44.695737+00:00",
-  "title": "Design System: ABI liquid wallet and o11 console",
+  "title": "Design System: Marketle amber and white glass",
   "extensions": {
     "sourceAuthority": [
       "DESIGN.md",
@@ -29,17 +29,19 @@
     ],
     "scope": "Approved clear liquid-glass wallet replaces charcoal card in Overview/Wallet; shared o11 Inter console and opaque gray content retained. Mobile reference supplies stacking only. Wallet replaces Treasury presentation; existing backend and analytics remain.",
     "colors": {
-      "canvas": "#fafafa",
-      "ink": "#262626",
-      "secondary": "#525252",
+      "canvas": "#fdfdfc",
+      "ink": "#292722",
+      "secondary": "#615e56",
       "content": "#f4f4f4",
       "field": "#e5e5e5",
       "checklist": "#f1f1f1",
-      "accent": "#2878c9",
-      "accentHover": "#1d67b1",
+      "accent": "#e7aa23",
+      "accentHover": "#d69913",
       "navGlass": "#fafafad9",
       "dockGlass": "#fafafaa6",
-      "menuGlass": "#fafafae6"
+      "menuGlass": "#fafafae6",
+      "onAccent": "#292722",
+      "linkAndFocus": "#805500"
     },
     "typography": {
       "body": {
@@ -129,8 +131,20 @@
       "outlineOffset": "3px"
     },
     "navigation": {
-      "buyer": ["Overview", "Marketplace", "Connect", "Billing", "Settings"],
-      "seller": ["Overview", "Inventory", "Connect", "Payouts", "Settings"],
+      "buyer": [
+        "Overview",
+        "Marketplace",
+        "Connect",
+        "Billing",
+        "Settings"
+      ],
+      "seller": [
+        "Overview",
+        "Inventory",
+        "Connect",
+        "Payouts",
+        "Settings"
+      ],
       "removed": "More menu and standalone ledger/webhook navigation; legacy backend remains.",
       "theme": "Interface pinned light; nonfunctional Theme menu removed.",
       "wallet": "Overview full card and Wallet details open the retained internal treasury route, now presented as Wallet.",
@@ -164,6 +178,28 @@
         "/tmp/abi-wallet-receive-tests.log": 2
       },
       "release": "Production deployment requires separate verification."
+    },
+    "marketleAmberWhite": {
+      "approvedAt": "2026-12-05",
+      "source": "apps/web/src/app/marketle-amber.css",
+      "preserveLayout": true,
+      "colors": {
+        "canvas": "#fdfdfc",
+        "ink": "#292722",
+        "muted": "#615e56",
+        "accent": "#e7aa23",
+        "onAccent": "#292722",
+        "hover": "#d69913",
+        "linkAndFocus": "#805500",
+        "selection": "#fff3ce"
+      },
+      "glass": {
+        "navigation": 0.7,
+        "panel": 0.68,
+        "field": 0.82,
+        "financeDialog": 1
+      },
+      "logo": "Original artwork only; exact PNG file still needed for crop"
     }
   },
   "components": [

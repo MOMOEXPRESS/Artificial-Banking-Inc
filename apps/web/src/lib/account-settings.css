@@ -59,7 +59,7 @@
   box-shadow: inset 0 1px 2px #262b2508;
 }
 .abi-settings-new :is(input, select):focus-visible {
-  outline: 2px solid #2878c9;
+  outline: 2px solid var(--marketle-link);
   outline-offset: 3px;
 }
 .abi-settings-new label {
@@ -136,7 +136,7 @@
   border: 0;
   box-shadow: none;
   padding: 4px 0;
-  color: #2878c9;
+  color: var(--marketle-link);
   font: inherit;
   font-size: 12px;
   margin: 10px 0;
@@ -476,11 +476,11 @@
   padding: 0;
   margin: 0;
   flex: none;
-  accent-color: #2878c9;
+  accent-color: var(--marketle-link);
   border-radius: 4px;
 }
 .team-invite-form .team-delivery-choice input:focus-visible {
-  outline: 2px solid #2878c9;
+  outline: 2px solid var(--marketle-link);
   outline-offset: 3px;
 }
 

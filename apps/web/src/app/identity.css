@@ -47,7 +47,7 @@
   margin: 70px auto 0;
 }
 .abi-identity-complete section > svg {
-  color: #2878c9;
+  color: var(--marketle-link);
   margin-bottom: 20px;
 }
 .abi-identity-complete h1 {
@@ -81,7 +81,7 @@
   height: 18px;
   flex: none;
   margin-top: 3px;
-  accent-color: #2878c9;
+  accent-color: var(--marketle-link);
 }
 .abi-identity-complete input:not([type="checkbox"]) {
   border: 0;
@@ -99,8 +99,8 @@
   gap: 10px;
   min-height: 44px;
   width: 100%;
-  background: #2878c9;
-  color: #fff;
+  background: var(--marketle-amber);
+  color: var(--marketle-ink);
   border: 0;
   border-radius: 7px;
   cursor: pointer;
@@ -127,7 +127,7 @@
   border-radius: 10px;
 }
 .abi-identity-complete :focus-visible {
-  outline: 2px solid #2878c9;
+  outline: 2px solid var(--marketle-link);
   outline-offset: 3px;
 }
 @media (max-width: 600px) {

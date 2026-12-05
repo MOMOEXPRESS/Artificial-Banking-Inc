@@ -59,16 +59,17 @@
   display: inline-flex;
   margin-left: 8px;
   padding-inline: 20px;
-  color: #fff;
-  background: #246bc4;
+  color: var(--marketle-ink);
+  background: var(--marketle-amber);
   font-weight: 600;
 }
 .landing .marketing-links a.marketing-links-waitlist:hover {
-  background: #1958a6;
+  background: var(--marketle-amber);
+  color: var(--marketle-ink);
 }
 .landing .marketing-nav a:focus-visible,
 .landing .marketing-nav button:focus-visible {
-  outline: 2px solid #246bc4;
+  outline: 2px solid var(--marketle-link);
   outline-offset: 3px;
 }
 .landing .marketing-burger {

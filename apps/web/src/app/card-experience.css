@@ -146,7 +146,7 @@
   flex-shrink: 0;
 }
 .abi-settings-tabs button[aria-selected="true"] {
-  color: #246bc4;
+  color: var(--marketle-link);
 }
 .abi-settings-tabs small {
   display: block;

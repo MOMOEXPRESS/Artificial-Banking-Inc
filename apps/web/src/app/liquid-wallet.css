@@ -148,7 +148,7 @@
   }
 }
 .studio-console .liquid-wallet-card:focus-visible {
-  outline: 3px solid #2878c9;
+  outline: 3px solid var(--marketle-link);
   outline-offset: 7px;
 }
 .wallet-workspace .wallet-back,

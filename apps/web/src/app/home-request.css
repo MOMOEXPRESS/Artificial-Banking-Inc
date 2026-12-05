@@ -70,11 +70,11 @@
   resize: vertical;
   font: inherit;
   font-size: 13px;
-  caret-color: #246bc4;
+  caret-color: var(--marketle-link);
 }
 .home-request :is(button, a, textarea):focus-visible,
 .home-catalogue a:focus-visible {
-  outline: 2px solid #246bc4;
+  outline: 2px solid var(--marketle-link);
   outline-offset: 4px;
 }
 .home-request-examples {
@@ -95,8 +95,8 @@
   box-shadow: none;
 }
 .landing .home-request-examples button[aria-pressed="true"] {
-  background: #dfe9f5;
-  color: #215b9d;
+  background: var(--marketle-soft);
+  color: var(--marketle-link);
 }
 .home-shopping-slip {
   position: relative;
@@ -143,7 +143,7 @@
   height: 36px;
   display: grid;
   place-items: center;
-  color: #246bc4;
+  color: var(--marketle-link);
 }
 .home-slip-cart > span {
   position: absolute;
@@ -154,8 +154,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #246bc4;
-  color: #fff;
+  background: var(--marketle-amber);
+  color: var(--marketle-ink);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
@@ -274,7 +274,7 @@
   align-items: start;
   border-top: 1px dashed #d3d0c8;
   padding: 12px 0;
-  color: #215b9d;
+  color: var(--marketle-link);
   font-size: 12px;
 }
 .home-slip-budget > svg {
@@ -354,7 +354,7 @@
   margin: 0;
 }
 .home-marketplace-intro > h2 > span {
-  color: #246bc4;
+  color: var(--marketle-link);
 }
 .home-marketplace-intro .minimal-hero-copy p {
   font-size: 16px;
@@ -421,12 +421,12 @@
   padding-top: 0;
 }
 .home-journey-symbol {
-  color: #246bc4;
+  color: var(--marketle-link);
   flex-shrink: 0;
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: #e7eef7;
+  background: var(--marketle-soft);
   display: grid;
   place-items: center;
 }
@@ -652,7 +652,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .home-slip-pet:focus-visible {
-  outline: 2px solid #246bc4;
+  outline: 2px solid var(--marketle-link);
   outline-offset: 3px;
 }
 .home-slip-pet:not(:disabled):is(:hover, :focus-visible) {
@@ -717,9 +717,9 @@
   gap: 8px;
   align-items: center;
   padding: 9px 15px;
-  border: 2px solid #246bc4;
+  border: 2px solid var(--marketle-link);
   border-radius: 5px;
-  color: #246bc4;
+  color: var(--marketle-link);
   background: #fffefbf2;
   font-size: 24px;
   letter-spacing: 0.09em;
@@ -736,7 +736,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  color: #215b9d;
+  color: var(--marketle-link);
   font-size: 14px;
   min-height: 44px;
 }
@@ -747,7 +747,7 @@
   color: #555854;
 }
 .home-payment-paid .home-slip-budget p {
-  color: #215b9d;
+  color: var(--marketle-link);
 }
 @keyframes home-pet-idle {
   to {
@@ -922,7 +922,7 @@
   margin: 0 0 20px;
 }
 .home-marketplace-inset h2 span {
-  color: #246bc4;
+  color: var(--marketle-link);
 }
 .home-marketplace-inset > p {
   font-size: 15px;
@@ -976,7 +976,7 @@
   color: #262626;
 }
 .home-control-route > svg {
-  color: #246bc4;
+  color: var(--marketle-link);
 }
 .home-control-route ol {
   list-style: none;
@@ -997,9 +997,10 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #246bc4;
+  background: var(--marketle-amber);
   left: -4px;
   top: 6px;
+  color: var(--marketle-ink);
 }
 .home-control-route strong {
   display: block;

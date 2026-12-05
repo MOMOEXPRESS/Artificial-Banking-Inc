@@ -17,7 +17,7 @@
   --color-surface-2: #f6f6f3;
   --color-surface-3: #eaece8;
   --color-border: #dcdfd9;
-  --color-ring: #2878c9;
+  --color-ring: var(--marketle-link);
   color: var(--abi-ink);
   background: var(--abi-pearl);
 }
@@ -116,14 +116,14 @@
   opacity: 1;
 }
 .studio-console :is(input, textarea) {
-  caret-color: #2878c9;
+  caret-color: var(--marketle-link);
 }
 .studio-console ::selection {
   color: #222b30;
   background: #ccdce2;
 }
 .studio-console :is(button, a, input, select, textarea, [role="combobox"], summary):focus-visible {
-  outline: 2px solid #2878c9;
+  outline: 2px solid var(--marketle-link);
   outline-offset: 3px;
 }
 .studio-console :is(.abi-card-tabs, .reference-billing-tabs, .abi-settings-tabs) {

@@ -12,8 +12,8 @@
   --text: #292b2d;
   --muted: #555854;
   --faint: #62665e;
-  --color-accent: #2878c9;
-  --accent: #2878c9;
+  --color-accent: var(--marketle-amber);
+  --accent: var(--marketle-link);
   background:
     radial-gradient(ellipse at 85% 8%, #c0b29324, transparent 50%),
     radial-gradient(ellipse at 10% 90%, #b6c9d02b, transparent 52%), #f5f4f1;
@@ -93,7 +93,7 @@
   color: #74796f;
 }
 .login-wrap input:focus-visible {
-  outline: 2px solid #2878c9;
+  outline: 2px solid var(--marketle-link);
   outline-offset: 3px;
 }
 .login-wrap .abi-social-signin button {

@@ -20,10 +20,10 @@
   --color-border-soft: #ececec;
   --color-border-strong: #aaa;
   --color-border-canvas: #dedede;
-  --color-accent: #246bc4;
-  --color-accent-hover: #1856a3;
-  --color-accent-soft: #e9f1fc;
-  --color-ring: #246bc4;
+  --color-accent: var(--marketle-amber);
+  --color-accent-hover: var(--marketle-amber);
+  --color-accent-soft: var(--marketle-soft);
+  --color-ring: var(--marketle-link);
   --color-seg-active-bg: #fff;
   --color-seg-active-fg: #252525;
   --color-glass-top: none;
@@ -226,11 +226,12 @@
 }
 .minimal-primary,
 .minimal-page button.minimal-primary {
-  background: #246bc4 !important;
-  color: #fff !important;
+  background: var(--marketle-amber) !important;
+  color: var(--marketle-ink) !important;
 }
 .minimal-primary:hover {
-  background: #1856a3 !important;
+  background: var(--marketle-amber) !important;
+  color: var(--marketle-ink);
 }
 .minimal-page button:disabled {
   opacity: 0.48;
@@ -252,7 +253,7 @@
   width: 19px;
   min-height: 19px;
   height: 19px;
-  accent-color: #246bc4;
+  accent-color: var(--marketle-link);
 }
 .minimal-page label.minimal-checkbox {
   flex-direction: row;
@@ -440,7 +441,7 @@
   margin: 5px 0;
 }
 .minimal-secret {
-  background: #e9f1fc;
+  background: var(--marketle-soft);
   border-radius: 14px;
   padding: 24px;
   margin-top: 24px;
@@ -497,7 +498,7 @@
 .landing {
   --color-ink: #252525;
   --color-ink-muted: #626262;
-  --color-accent: #246bc4;
+  --color-accent: var(--marketle-amber);
   background: #fafafa;
 }
 .landing .marketing-nav {
@@ -547,7 +548,7 @@
   color: #252525;
 }
 .minimal-hero h1 span {
-  color: #246bc4;
+  color: var(--marketle-link);
 }
 .minimal-hero-copy p {
   font-size: 18px;
@@ -659,11 +660,11 @@
   color: #182a47;
 }
 :is(.studio-console, .landing) :is(button, a, input, select, textarea, summary):focus-visible {
-  outline: 2px solid #246bc4;
+  outline: 2px solid var(--marketle-link);
   outline-offset: 3px;
 }
 :is(.studio-console, .landing) input {
-  caret-color: #246bc4;
+  caret-color: var(--marketle-link);
 }
 :is(.studio-console, .landing) {
   scrollbar-color: #aaa transparent;
@@ -696,8 +697,8 @@
   font-size: 16px;
 }
 :is(.landing, .studio-console) .market-search button {
-  background: #246bc4;
-  color: #fff;
+  background: var(--marketle-amber);
+  color: var(--marketle-ink);
   border: 0;
   border-radius: 8px;
 }

@@ -11,10 +11,10 @@
   --color-ink-muted: #525252;
   --color-fg-muted: #525252;
   --color-surface-2: #f4f4f4;
-  --color-accent: #2878c9;
-  --color-accent-hover: #1d67b1;
+  --color-accent: var(--marketle-amber);
+  --color-accent-hover: var(--marketle-amber);
   --color-border: #e5e5e5;
-  --color-ring: #2878c9;
+  --color-ring: var(--marketle-link);
   font-family: var(--font-sans-stack);
   font-size: 14px;
   font-weight: 400;
@@ -65,7 +65,8 @@
   border-radius: 6px;
 }
 .studio-console .minimal-primary {
-  background: #2878c9 !important;
+  background: var(--marketle-amber) !important;
+  color: var(--marketle-ink);
 }
 .studio-console .minimal-primary:disabled {
   opacity: 0.45;
@@ -100,7 +101,7 @@
 }
 .studio-workspace-links button[aria-current] svg,
 .minimal-dock button[aria-current] svg {
-  color: #2878c9;
+  color: var(--marketle-link);
 }
 .studio-workspace-links button[aria-current] {
   background: #e9e9e9;
@@ -232,8 +233,8 @@
   min-width: 68px;
 }
 .reference-start li:nth-child(2) button {
-  background: #2878c9;
-  color: white;
+  background: var(--marketle-amber);
+  color: var(--marketle-ink);
 }
 .reference-workspace-row {
   display: flex;
@@ -401,7 +402,8 @@
 .studio-console .market-search button {
   font-size: 13px;
   font-weight: 400;
-  background: #2878c9;
+  background: var(--marketle-amber);
+  color: var(--marketle-ink);
 }
 .studio-console .minimal-kind-tabs {
   gap: 24px;
@@ -472,7 +474,8 @@
 }
 .minimal-home .minimal-primary {
   font-weight: 400;
-  background: #2878c9 !important;
+  background: var(--marketle-amber) !important;
+  color: var(--marketle-ink);
 }
 @media (max-width: 900px) {
   .reference-overview-grid {
@@ -810,7 +813,7 @@
   border-radius: 7px;
   padding: 10px 12px;
   font-size: 15px;
-  caret-color: #2878c9;
+  caret-color: var(--marketle-link);
   font-family: inherit;
 }
 .reference-dialog .reference-form-pair {
@@ -850,7 +853,8 @@
   transition: transform 0.15s ease-out;
 }
 .reference-switch-row input[role="switch"]:checked {
-  background: #2878c9;
+  background: var(--marketle-amber);
+  color: var(--marketle-ink);
 }
 .reference-switch-row input[role="switch"]:checked::after {
   transform: translateX(14px);
@@ -893,11 +897,11 @@
   font-weight: 400;
 }
 .reference-dialog-actions .minimal-primary {
-  background: #2878c9;
-  color: #fff;
+  background: var(--marketle-amber);
+  color: var(--marketle-ink);
 }
 .reference-dialog :is(input, select, button):focus-visible {
-  outline: 2px solid #2878c9;
+  outline: 2px solid var(--marketle-link);
   outline-offset: 3px;
 }
 .reference-dialog button:disabled {
@@ -975,8 +979,8 @@
   --color-surface-solid: #fff;
   --color-surface-2: #f4f4f4;
   --color-border: #dedede;
-  --color-accent: #2878c9;
-  --color-ring: #2878c9;
+  --color-accent: var(--marketle-amber);
+  --color-ring: var(--marketle-link);
   color: #262626;
   background: #fafafa;
   font-family: var(--font-sans-stack);
@@ -1047,8 +1051,8 @@
   color: #737373;
 }
 .reference-auth .login-card button[type="submit"] {
-  background: #2878c9;
-  color: #fff;
+  background: var(--marketle-amber);
+  color: var(--marketle-ink);
   border: 0;
   border-radius: 7px;
   font-weight: 400;
@@ -1158,7 +1162,7 @@
 }
 .reference-session-state :is(a, button):focus-visible,
 .reference-auth :is(a, button, input, select):focus-visible {
-  outline: 2px solid #2878c9;
+  outline: 2px solid var(--marketle-link);
   outline-offset: 3px;
 }
 @media (max-width: 760px) {
@@ -1204,12 +1208,12 @@
   width: 20px;
   min-height: 20px;
   height: 20px;
-  accent-color: #2878c9;
+  accent-color: var(--marketle-link);
 }
 .reference-key-dialog button[type="submit"],
 .reference-key-dialog button.minimal-primary {
-  background: #2878c9;
-  color: #fff;
+  background: var(--marketle-amber);
+  color: var(--marketle-ink);
   font-size: 13px;
   padding: 10px 16px;
   border: 0;

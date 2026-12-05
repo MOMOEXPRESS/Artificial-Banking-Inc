@@ -121,7 +121,7 @@
   text-align: center;
 }
 .abi-chat-welcome > svg {
-  color: #2878c9;
+  color: var(--marketle-link);
   margin-bottom: 16px;
 }
 .abi-chat-welcome h3 {
@@ -177,7 +177,7 @@
   max-width: 88%;
   width: fit-content;
   padding: 12px 16px;
-  background: #eaf0f8;
+  background: var(--marketle-soft);
   border-radius: 14px 14px 4px 14px;
 }
 .abi-chat-message small {
@@ -233,7 +233,7 @@
   transition: border-color 160ms ease;
 }
 .abi-chat-composer:focus-within {
-  border-color: #2878c9;
+  border-color: var(--marketle-link);
 }
 .abi-chat .abi-chat-composer textarea {
   display: block;
@@ -273,8 +273,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #2878c9;
-  color: white;
+  background: var(--marketle-amber);
+  color: var(--marketle-ink);
 }
 .abi-chat-footnote {
   color: #626262;
@@ -376,7 +376,7 @@
 }
 .abi-assistant-panel :focus-visible,
 .abi-chat :focus-visible {
-  outline: 2px solid #2878c9;
+  outline: 2px solid var(--marketle-link);
   outline-offset: 3px;
 }
 .abi-chat ::selection {
@@ -384,7 +384,7 @@
   color: #262626;
 }
 .abi-chat textarea {
-  caret-color: #2878c9;
+  caret-color: var(--marketle-link);
 }
 @media (prefers-reduced-motion: no-preference) {
   .abi-assistant-panel[data-state="open"] {
@@ -500,7 +500,7 @@
   border: 1px solid #d9e7f6;
   border-radius: 18px;
   background: #edf4fc;
-  color: #2878c9;
+  color: var(--marketle-link);
   margin-bottom: 22px;
 }
 .abi-chat-eyebrow {
@@ -518,7 +518,7 @@
   transition: background 150ms;
 }
 .abi-chat-starters button:hover {
-  background: #eaf0f8;
+  background: var(--marketle-soft);
 }
 .abi-chat-starters button > svg {
   flex: none;

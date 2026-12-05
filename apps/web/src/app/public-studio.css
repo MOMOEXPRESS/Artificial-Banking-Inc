@@ -1,10 +1,10 @@
 /* Public ABI pages share the approved white/blue console identity. */
 .landing {
   --color-canvas:#f5f7fa;--color-ink:#182b43;--color-ink-secondary:#344a63;--color-ink-muted:#53647a;--color-ink-faint:#65758a;
-  --color-surface:#fff;--color-surface-solid:#fff;--color-surface-2:#f5f7fb;--color-surface-3:#eaf0f8;--color-surface-hover:#e5edf9;
+  --color-surface:#fff;--color-surface-solid:#fff;--color-surface-2:#f5f7fb;--color-surface-3:var(--marketle-soft);--color-surface-hover:#e5edf9;
   --color-fg:#182b43;--color-fg-secondary:#344a63;--color-fg-muted:#53647a;--color-fg-faint:#65758a;
   --color-border:#dce3ed;--color-border-soft:#e9edf3;--color-border-strong:#aab8cb;--color-border-canvas:#dce3ed;
-  --color-accent:#315dd8;--color-accent-hover:#2448b2;--color-accent-soft:#e8efff;--color-ring:#315dd8;
+  --color-accent:var(--marketle-amber);--color-accent-hover:var(--marketle-amber);--color-accent-soft:var(--marketle-soft);--color-ring:var(--marketle-link);
   --ink:var(--color-ink);--ink-2:var(--color-ink-secondary);--ink-muted:var(--color-ink-muted);--ink-faint:var(--color-ink-faint);--text-primary:var(--color-ink);--text-secondary:var(--color-ink-secondary);
   --surface:var(--color-surface);--surface-solid:var(--color-surface-solid);--surface-2:var(--color-surface-2);--surface-3:var(--color-surface-3);--bg:var(--color-canvas);--bg-canvas:var(--color-canvas);
   --text:var(--color-fg);--text-2:var(--color-fg-secondary);--fg:var(--color-fg);--muted:var(--color-fg-muted);--faint:var(--color-fg-faint);--border:var(--color-border);--border-soft:var(--color-border-soft);--border-strong:var(--color-border-strong);--border-subtle:var(--color-border-canvas);
@@ -33,4 +33,4 @@
 .landing .marketing-footer{background:#142236;color:#edf3ff;border-top:0}.landing .marketing-footer :is(p,a,h4,.marketing-footer-legal){color:#d2def0}.landing .marketing-footer a:hover{color:#fff}
 .landing :is(input,select,textarea){background:#fff;color:var(--color-ink);border-color:var(--color-border-strong);caret-color:var(--color-accent)}.landing :is(input,textarea)::placeholder{color:var(--color-ink-muted);opacity:1}
 .landing :where(a,button,input,select,textarea,summary):focus-visible{outline:2px solid var(--color-ring);outline-offset:3px}
-.landing ::selection{background:#dbe6ff;color:#142236}
+.landing ::selection{background:var(--marketle-soft);color:#142236}

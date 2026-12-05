@@ -117,7 +117,7 @@
 .settings-page button:focus-visible,
 .market-resources button:focus-visible,
 .market-resource-dialog button:focus-visible {
-  outline: 3px solid #2878c9;
+  outline: 3px solid var(--marketle-link);
   outline-offset: 3px;
 }
 .market-resources {
@@ -160,7 +160,7 @@
   border-radius: 12px;
 }
 .market-resource-symbol {
-  color: #2878c9;
+  color: var(--marketle-link);
   flex: none;
 }
 .market-resource-copy {
@@ -247,8 +247,8 @@
   color: #626262;
 }
 .market-resource-actions button:last-child {
-  background: #2878c9;
-  color: #fff;
+  background: var(--marketle-amber);
+  color: var(--marketle-ink);
 }
 .studio-console .market-resources .minimal-tabs {
   display: flex;

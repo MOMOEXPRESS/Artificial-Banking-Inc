@@ -58,8 +58,8 @@
   --color-text-muted: var(--color-fg-muted);
 
   /* Accent darkened a step so white-on-accent buttons clear 4.5:1 (was 4.49). */
-  --color-accent: #3873ae;
-  --color-accent-hover: #2d5f92;
+  --color-accent: var(--marketle-amber);
+  --color-accent-hover: var(--marketle-amber);
 
   /* Contrast: faint text was 2.5–2.8:1 on canvas; muted 4.4:1 on surface-2. */
   --color-ink-muted: #63636e;

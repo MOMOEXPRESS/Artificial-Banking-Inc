@@ -26,11 +26,11 @@
   font-weight: 500;
 }
 .landing .agent-logo-band-heading a:hover {
-  color: #2878c9;
+  color: var(--marketle-link);
   text-decoration: underline;
 }
 .agent-logo-band-heading a:focus-visible {
-  outline: 3px solid #2878c9;
+  outline: 3px solid var(--marketle-link);
   outline-offset: 4px;
   border-radius: 4px;
 }

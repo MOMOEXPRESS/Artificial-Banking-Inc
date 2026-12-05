@@ -1,0 +1,274 @@
+/* Approved Marketle direction: amber & white, retaining the existing layout.
+   Amber fills always carry charcoal labels; links/focus use a darker amber. */
+:root,
+[data-theme="light"],
+.landing,
+.studio-console,
+.studio-console .minimal-page,
+.reference-auth {
+  --marketle-amber: #e7aa23;
+  --marketle-amber-hover: #d69913;
+  --marketle-link: #805500;
+  --marketle-soft: #fff3ce;
+  --marketle-ink: #292722;
+  --marketle-muted: #615e56;
+  --marketle-glass: rgb(255 255 255 / 68%);
+  --marketle-field: rgb(255 255 255 / 82%);
+  --marketle-shadow: inset 0 1px 0 #fff, 0 10px 30px -20px rgb(75 60 24 / 25%);
+  --color-canvas: #fdfdfc;
+  --color-ink: var(--marketle-ink);
+  --color-ink-secondary: #49463f;
+  --color-ink-muted: var(--marketle-muted);
+  --color-ink-faint: #6c685e;
+  --color-fg: var(--marketle-ink);
+  --color-fg-secondary: #49463f;
+  --color-fg-muted: var(--marketle-muted);
+  --color-fg-faint: #6c685e;
+  --color-accent: var(--marketle-amber);
+  --color-accent-hover: var(--marketle-amber-hover);
+  --color-accent-soft: var(--marketle-soft);
+  --color-on-accent: var(--marketle-ink);
+  --color-ring: var(--marketle-link);
+  --color-surface: var(--marketle-glass);
+  --color-surface-solid: #fff;
+  --color-surface-2: #f7f7f3;
+  --color-surface-3: #efefea;
+  --color-surface-hover: #fff6dd;
+  --color-border: #deddd6;
+  --color-border-soft: #eeede7;
+  --color-border-strong: #bcb8ad;
+  --color-border-canvas: #deddd6;
+  --color-seg-active-bg: var(--marketle-soft);
+  --color-seg-active-fg: var(--marketle-ink);
+  --abi-pearl: #fdfdfc;
+  --abi-ink: var(--marketle-ink);
+  --abi-secondary: var(--marketle-muted);
+  --abi-metal: var(--marketle-link);
+  --abi-glass: var(--marketle-glass);
+  --abi-glass-solid: #fff;
+  --abi-glass-shadow: var(--marketle-shadow);
+  color-scheme: light;
+}
+body,
+.landing,
+.studio-console .main,
+.reference-auth {
+  color: var(--marketle-ink);
+  background:
+    radial-gradient(ellipse at 92% 0%, rgb(255 225 145 / 16%), transparent 48%),
+    radial-gradient(ellipse at 0% 85%, rgb(241 239 231 / 28%), transparent 50%), #fdfdfc;
+}
+body ::selection {
+  background: #ffe4a0;
+  color: #292722;
+}
+:where(input, textarea) {
+  caret-color: var(--marketle-link);
+  accent-color: var(--marketle-link);
+}
+:where(a, button, input, textarea, select, summary, [role="combobox"]):focus-visible {
+  outline-color: var(--marketle-link);
+}
+.landing .marketing-nav,
+.landing .marketing-nav.on-scroll,
+.studio-console .studio-bottom-nav,
+.studio-console .studio-nav,
+.studio-console .studio-orb-dock {
+  background: rgb(255 255 255 / 70%);
+  -webkit-backdrop-filter: blur(18px) saturate(115%);
+  backdrop-filter: blur(18px) saturate(115%);
+  box-shadow: var(--marketle-shadow);
+}
+.landing :is(.btn-primary, .btn-primary-line, .minimal-primary),
+.landing .marketing-nav-cta,
+.studio-console :is(.minimal-primary, .btn-primary),
+.studio-console button[data-variant="default"],
+.reference-auth button[data-variant="default"] {
+  background: var(--marketle-amber) !important;
+  color: var(--marketle-ink) !important;
+  border-color: transparent;
+}
+.landing :is(.btn-primary, .btn-primary-line, .minimal-primary):hover,
+.landing .marketing-nav-cta:hover,
+.studio-console :is(.minimal-primary, .btn-primary):hover,
+.studio-console button[data-variant="default"]:hover,
+.reference-auth button[data-variant="default"]:hover {
+  background: var(--marketle-amber-hover) !important;
+  color: var(--marketle-ink) !important;
+}
+.landing .marketing-links a.is-active,
+.landing :is(.hero h1 em, .pane-kicker, .feat-icon),
+.minimal-home
+  :is(
+    .home-marketplace-inset h2 em,
+    .home-request-cart,
+    .home-request-total-note,
+    .home-request-budget,
+    .home-request-step-icon
+  ),
+.studio-console :is(a, .minimal-note a) {
+  color: var(--marketle-link);
+}
+.minimal-home .home-request-workbench > textarea,
+.abi-settings-new :is(input:not([type="checkbox"]), select),
+.studio-console
+  :is(.abi-social-search input, .abi-social-identity input, .abi-finance-dialog input) {
+  background: var(--marketle-field);
+  color: var(--marketle-ink);
+  box-shadow: inset 0 1px 3px rgb(63 53 24 / 7%);
+}
+.minimal-home .home-request-examples button[aria-pressed="true"],
+.minimal-home .home-request-examples button.is-active,
+.studio-console
+  :is(
+    .account-primary-tabs button[aria-selected="true"],
+    .abi-billing-tabs button[aria-selected="true"],
+    .studio-nav-item.is-active
+  ),
+.studio-console .account-primary-tabs button[aria-selected="true"] {
+  background: var(--marketle-soft);
+  color: var(--marketle-ink);
+}
+.minimal-home :is(.home-request-examples button, .home-request-qty button) {
+  color: var(--marketle-muted);
+}
+.minimal-home .home-request-cart {
+  color: var(--marketle-link);
+}
+.minimal-home .home-request-cart span {
+  background: var(--marketle-amber);
+  color: var(--marketle-ink);
+}
+.minimal-home .home-request-receipt {
+  background-color: #fffefb;
+}
+.landing
+  :is(
+    .market-product,
+    .market-empty,
+    .hero-console-mock,
+    .pane-frame,
+    .product-frame,
+    .cta-action-card
+  ),
+.studio-console
+  :is(
+    .abi-treasury-summary,
+    .abi-allocation-composer,
+    .abi-social-identity,
+    .abi-social-search,
+    .abi-social-person,
+    .account-completion-reminder
+  ),
+.studio-console .account-compliance > .card {
+  background: var(--marketle-glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--marketle-shadow);
+}
+.studio-console :is(.abi-finance-dialog, .abi-workspace-picker) {
+  background: rgb(255 255 255 / 96%) !important;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: var(--marketle-ink);
+}
+.studio-console .main ::selection {
+  background: #ffe4a0;
+  color: var(--marketle-ink);
+}
+.studio-console :is(input, textarea):focus-visible,
+.studio-console .abi-settings-new :is(input, select):focus-visible {
+  outline-color: var(--marketle-link);
+}
+.landing .marketing-footer {
+  background: rgb(249 249 245 / 82%);
+  color: var(--marketle-ink);
+}
+.landing .marketing-footer :is(p, a, h4, .marketing-footer-legal) {
+  color: var(--marketle-muted);
+}
+.landing .marketing-footer a:hover {
+  color: var(--marketle-link);
+}
+@supports not (backdrop-filter: blur(12px)) {
+  .landing .marketing-nav,
+  .studio-console .studio-shell-header {
+    background: #fff;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .landing .marketing-nav,
+  .studio-console .studio-shell-header,
+  .studio-console :is(.abi-treasury-summary, .abi-social-identity, .abi-finance-dialog) {
+    background: #fff !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+.minimal-home .home-marketplace-inset h2 span,
+.minimal-home .home-marketplace-intro > h2 > span {
+  color: var(--marketle-link);
+}
+.studio-console .minimal-dock,
+.studio-console .studio-workspace-links {
+  background: rgb(255 255 255 / 72%);
+  -webkit-backdrop-filter: blur(18px) saturate(115%);
+  backdrop-filter: blur(18px) saturate(115%);
+}
+.studio-console .minimal-dock button[aria-current],
+.studio-console .studio-workspace-links button[aria-current] {
+  background: var(--marketle-soft);
+  color: var(--marketle-ink);
+}
+
+/* The shell supplies the optical layer; avoid blurring nested header surfaces twice. */
+.studio-console .studio-shell-header .topbar {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* A filtered ancestor changes the containing block of the fixed navigation.
+   Keep the optical layer on the dock itself, not on its shell ancestor. */
+.studio-console .studio-shell-header {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+.abi-voice-orb {
+  background: linear-gradient(155deg, #e7aa23, #ffdb82 35%, #fffef9 59%, #f5dfac);
+}
+.abi-voice-orb > span:first-child {
+  background:
+    radial-gradient(ellipse at 38% 42%, #fff, #fff9 23%, transparent 58%),
+    radial-gradient(ellipse at 60% 83%, #e8b94e, #ffe7b0 28%, transparent 64%);
+}
+.abi-voice-orb > span:last-child {
+  background: radial-gradient(ellipse at 75% 33%, #fffdf5db, transparent 55%);
+}
+/* Radix dialogs are portaled to body, outside the console subtree. Financial
+   content stays opaque; the backdrop, rim and shadow carry the glass depth. */
+.abi-finance-dialog {
+  background: #fff !important;
+  color: var(--marketle-ink);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.abi-workspace-picker {
+  background: rgb(255 255 255 / 96%) !important;
+  color: var(--marketle-ink);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .abi-finance-dialog,
+  .abi-workspace-picker,
+  .abi-voice-orb {
+    background: #fff !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

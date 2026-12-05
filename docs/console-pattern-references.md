@@ -37,3 +37,8 @@ Browser fixtures covered 1440px, the annotated 652px width, 390px and 320px layo
 - Shopify-style shipping forms and the [Stripe Address Element](https://docs.stripe.com/elements/address-element): recipient name, country before address, address suggestions plus manual fallback, city/region/postal fields with browser shipping autocomplete. Implemented in Account above Notifications using existing silver settings surfaces.
 - [Twilio Verify](https://www.twilio.com/docs/verify/api): explicit Send code → enter SMS code → verified state; cooldown and inline recovery. No decorative verification progress or fabricated success.
 - [Stripe-hosted Checkout](https://docs.stripe.com/payments/checkout): card top-ups redirect to Stripe; account completion never collects card details. Existing signed webhooks remain the funding authority.
+
+
+## Amber & white — 5 December 2026
+
+User-approved middle color study: warm amber highlights inspired by familiar Temu/Alibaba shopping affordances, while retaining this application's existing layouts and controls. White translucent navigation, dock and panels extend the existing glass system to public pages. Charcoal labels on amber primary actions, dark amber text links and focus outlines maintain readable contrast. Do not copy competitor layouts or recolor the user's logo. Exact logo integration is pending access to the original PNG file.

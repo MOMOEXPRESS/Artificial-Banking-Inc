@@ -1,14 +1,14 @@
 ---
-name: ABI liquid wallet and o11 console
-description: Actual ABI identity with clear liquid-glass surfaces, Inter typography and warm silver neutrals.
+name: Marketle amber and white glass
+description: Approved Marketle amber and white palette, clear glass surfaces, and existing Inter layouts.
 colors:
-  canvas: "#f5f4f1"
-  ink: "#292b2d"
-  ink-secondary: "#555854"
+  canvas: "#fdfdfc"
+  ink: "#292722"
+  ink-secondary: "#615e56"
   surface: "#f4f4f4"
-  field: "#e5e5e5"
-  accent: "#2878c9"
-  accent-hover: "#1d67b1"
+  field: "#ffffffd1"
+  accent: "#e7aa23"
+  accent-hover: "#d69913"
   border: "#e5e5e5"
   checklist: "#f1f1f1"
   nav-glass: "#fafafad9"
@@ -55,7 +55,7 @@ spacing:
 components:
   button-primary:
     backgroundColor: "{colors.accent}"
-    textColor: "#fff"
+    textColor: "{colors.ink}"
     rounded: "{rounded.control}"
     padding: "8px 13px"
     height: "36px"
@@ -210,3 +210,12 @@ User-directed rule for future UI work: reference real products and established c
 The user restored the original light silver background. The warm-silver canvas, restrained blue actions and existing white glass remain the colour authority. Annotation 2's compact workspace command menu supplies the structural reference across forms, contact rows, treasury, allocations and Compliance: 6–10px control/surface radii, 13px labels, neutral selected rows and separators. Preserve Inter, real ABI marks, leather wallet and tinted cards. Public marketing layout and content remain outside this console refinement.
 
 Financial dialogs are bounded to 400px, with compact field spacing and readable asset/network details. Preserve opaque financial working surfaces and the existing reduced-motion/transparency preferences. Social's headless Send controller has no rendered box. Existing owner member rows show a read-only Owner label rather than a role selector; other role management and server ownership protections are preserved. Failed transfer-profile loads offer a clear retry and disable Review until a profile loads; existing confirmation and uncertain-transfer handling are preserved. See src/app/console-compact.css.
+
+
+## Marketle amber & white — 5 December 2026
+
+The user selected the middle Amber & white study and explicitly extended liquid glass to the landing page. Preserve existing layout, Inter typography, navigation, receipt, workspace structure and all financial behavior. White canvas `#fdfdfc`, charcoal `#292722`, muted text `#615e56`, amber actions `#e7aa23` with charcoal labels, hover `#d69913`, darker amber links/focus `#805500`, selected surface `#fff3ce`. No purple/lavender interface. Original third-party logos, semantic success/error colors and workspace card artwork are not recolored.
+
+Shared theme authority is `apps/web/src/app/marketle-amber.css`, imported last in the root layout; legacy literal blue accents now reference Marketle tokens. Navigation/dock use white at 70–72% with backdrop blur applied directly to the optical plane, never the fixed dock’s shell ancestor; ordinary panels use white at 68%, inputs 82%, and financial dialogs opaque white for readability. Receipt remains white paper. Respect reduced transparency and retain a solid fallback. Gold/amber never carries white button text or low-contrast financial text.
+
+The supplied Marketle logo artwork must not be reconstructed or recolored. Its original PNG is not accessible in this Cloud workspace (the supplied path belongs to the user's computer). The existing logo assets remain until the original file can be cropped exactly; the generated concept boards are not production logo sources.
